@@ -1,82 +1,93 @@
 # 北海道運行情報
 
-札幌・新千歳空港・小樽まわりの鉄道・地下鉄・空港・バス・高速道路・フェリーの運行情報を、1ページにまとめた非公式ページです。飛行機が止まったときにフェリーで本州へ渡る経路の案内つき。
+札幌・新千歳空港・小樽周辺の鉄道・地下鉄・空港・高速道路・バス・フェリーの運行情報を1ページに集約する非公式Webサイトです。欠航時にフェリーで本州へ渡る代替経路の案内も備えています。
 
-公開URL:<https://realryo1.github.io/hokkaido_delay/>（検索結果には出しません）
+- 公開ページ：<https://realryo1.github.io/hokkaido_delay/>（`noindex`）
+- 配信API：`https://delay.realryo1.com/status.json`
+- 姉妹プロジェクト：[SNOWMIKU2027非公式カレンダー](https://github.com/realryo1/sm27calendar)（<https://realryo1.github.io/sm27calendar/>）
 
-姉妹プロジェクト:[SNOWMIKU2027非公式カレンダー](https://github.com/realryo1/sm27calendar)（<https://realryo1.github.io/sm27calendar/>）。もとはカレンダーの試験ページとして作っていたもので、2026-10-27に別リポジトリに分けました。デザイン（配色・フォント・背景）はカレンダーと同じ色から始めましたが、2026-11-19からはこのリポジトリだけで決めています（カレンダーと値をそろえる決まりはありません）。
+> 本ページは非公式です。各社の公開情報を自動で収集・集約しており、内容の正確性や最新性は保証しません。移動前には必ず各社の公式情報を確認してください。本ページについて交通事業者へ問い合わせないでください。
 
-> 本ページは非公式です。各社の公開情報を自動で集めて表示しており、内容の正確さ・最新であることは保証しません。お出かけの前には、必ず各社の公式情報を確認してください。このページについて、交通事業者へのお問い合わせはしないでください。
+## アーキテクチャ概要
 
-## 特長
+```
+交通事業者11社 ──(5分間隔Cron)──▶ Cloudflare Worker (sm27-delay) ──▶ Workers KV (status)
+                                         │                                   │
+                           (異常時・本文変更時のみ)                    (isolateメモリ60秒)
+                                         ▼                                   ▼
+                               Anthropic API (Haiku 5.5)            GET /status.json
+                                                                             │
+                                                                    (1分間隔ポーリング)
+                                                                             ▼
+                                                                  GitHub Pages (website/)
+```
 
-- JR北海道・札幌市営地下鉄・新千歳空港（国内線）・札幌丘珠空港・道央道/札樽道・北海道中央バス・北都交通・フェリー4社の状態を一覧
-- 行き先ごと（札幌⇄新千歳空港・札幌⇄小樽・札幌市内・北海道⇄本州）のまとめ
-- 「飛行機が止まったら？」：札幌・新千歳・小樽からフェリーに乗るまでの行き方と直近の便
-- 1分ごとに自動更新、情報の更新が止まったときや取得できないときは公式リンクを表示
+- **フロントエンド（`website/`）**：ビルド不要の静的サイト（HTML/CSS/ESモジュール）。公開時のみGitHub Actions上でesbuildによりバンドル・圧縮する。古い運行情報の表示を防ぐためService Workerは使用しない。
+- **バックエンド（`worker/`）**：Cloudflare Workerが5分ごと（毎時`:02, :07, ...`）に全事業者を並行取得し、Workers KVへ1本のJSONとして保存する。閲覧者数が増えても事業者へのアクセス頻度は増えない。
+- **フェリーお知らせの補足**：シルバーフェリー・さんふらわあ・新日本海フェリーは、正規表現で抽出した便情報を正本とし、異常時・本文変更時のみClaude Haiku 5.5（Structured Outputs）で要約・補足・臨時便等を補完する。
+- **アクセス制御・監視**：`/status.json`はWAFレート制限（IPごと10秒60回）、Origin/Referer制限、日本国内限定（国外判定時はブラウザの位置情報を約10km単位に丸めて再検証）を適用。外部監視用に`GET /health`を提供する。
 
-## 構成
+詳細なデータフロー・スキーマ・判定ロジックは[document/technicalSpec.md](document/technicalSpec.md)を参照してください。
 
-ページはビルド不要の静的サイト（HTML/CSS/JavaScriptのみ。JavaScriptはESモジュール）、データはCloudflareWorkerが集めて配信します。手元ではそのまま開けます。公開するときだけ、GitHubActionsがesbuildでモジュールを1本にまとめ、JS・CSSを圧縮します（下の「デプロイ」）。
+## 主な機能・対象交通機関
 
-|パス|内容|
-|---|---|
-|`website/index.html`|ページ本体（title/descriptionはここに静的に記述）。JSは`js/main.js`だけを`type="module"`で読む|
-|`website/js/main.js`|入口。運行情報の取得・自動更新・お知らせ、各部品の呼び出し|
-|`website/js/cards.js`|各社のカード|
-|`website/js/summary.js`|行き先ごとのまとめ（縦の路線図）|
-|`website/js/ferry.js`|フェリーの「大幅欠航」「一部欠航」などの判定（Workerが返した便から、今日と明日の欠航数で決める）|
-|`website/js/routemap.js`|路線図の配線（駅の並び・線の始まりと終わり・列）|
-|`website/js/routemap-editor.js`|路線図の配線エディタ（手元で`?edit`を付けたときだけ`import()`で読み込む）|
-|`website/js/plan.js`|「飛行機が止まったら？」の時刻表と計算|
-|`website/js/layout.js`|2カラムの持ち手・狭い画面のタブ・まとめからカードへ移るリンク|
-|`website/js/touchpan.js`|2カラムのタッチで、左右の列を別々の指で同時にスクロールさせる|
-|`website/js/tabs.js`|タブのキーボード操作（←→・Home・End。`focusgroup`がないブラウザの予備）|
-|`website/js/official.js`|各社の公式ページとリンクの決まり|
-|`website/js/util.js`|共通の部品（エスケープ・時刻の表記・状態のバッジ・スクロール）|
-|`website/delay.css`|スタイル1枚（配色・フォント・背景・フッターと、このページの部品）|
-|`website/favicon.svg`|ファビコン（カレンダーと同じ配色）|
-|`website/sample.json`|サンプル表示（`?sample`）のデータ|
-|`worker/`|運行情報を5分ごとに集めて配信するCloudflareWorker（[worker/README.md](worker/README.md)）|
-|`document/`|調査資料（`tienResearch.md`）と実装・進捗のまとめ（`delayProgress.md`）|
-|`tools/`|デプロイスクリプト（`deploy-pages.mjs`）|
+- **対象11事業者**：JR北海道、札幌市営地下鉄、新千歳空港（国内線）、札幌丘珠空港、高速道路（道央道・札樽道／アイハイウェイ）、北海道中央バス、北都交通、フェリー4社（シルバーフェリー・さんふらわあ・新日本海フェリー・太平洋フェリー）。市電は公式リンクのみ掲載。
+- **行き先ごとのまとめ**：札幌⇄新千歳空港、札幌⇄小樽、札幌市内、北海道⇄本州の移動手段を縦の路線図に集約。
+- **「飛行機が止まったら？」**：札幌・新千歳空港・小樽からのフェリー乗船までの経路と直近2便を樹形図で計算・表示し、リアルタイムの運航状況を重ねる。
+- **レスポンシブ・埋め込み対応**：641px以上はリサイズ可能な2カラム（左右独立マルチタッチスクロール対応）、640px以下はタブ切替。`?embed=1`で姉妹カレンダーのiframe埋め込みに対応。
 
-## 運行情報の取得
+## ディレクトリ構成
 
-- 事業者サイトへはWorkerのCron（5分ごと）だけがアクセスし、ページはWorker（`https://delay.realryo1.com/status.json`）から取得します。
-- 事業者の文章はそのまま表示せず、状態・便名・時刻などの事実だけを表示します（お知らせを自動で読み取ってまとめた内容を含みます）。企業ロゴは使いません（色のみ使用）。
-- 詳細は[document/delayProgress.md](document/delayProgress.md)。
+| パス | 役割 |
+| --- | --- |
+| `website/index.html` | ページ本体（`js/main.js`のみをESMで読み込み、`?embed`制御を含む） |
+| `website/delay.css` | ページ全体のスタイル（配色・レイアウト・路線図・樹形図） |
+| `website/js/` | フロントエンドモジュール群（取得・カード描画・路線図・経路計算・UI操作） |
+| `website/js/routemap.js` | 縦路線図の駅・配線定義（`?edit`の配線エディタで編集可能） |
+| `website/sample.json` | `?sample`表示用の静的サンプルデータ |
+| `worker/` | 収集・配信用Cloudflare Worker（[worker/README.md](worker/README.md)） |
+| `tools/deploy-pages.mjs` | `main`のpush・GitHub Actions起動・CDN反映待機を行うデプロイスクリプト |
+| `.github/workflows/deploy-pages.yml` | アセットのバージョン付与・esbuildバンドル/圧縮・GitHub Pages公開 |
+| `document/` | 技術仕様（`technicalSpec.md`）、実装・進捗メモ（`delayProgress.md`）、調査資料（`tienResearch.md`） |
 
-## デザイン
+## ローカル開発
 
-- 配色はSNOWMIKU2027公式サイトのパレットに準拠しています。値は`delay.css`の先頭にあり、このページだけで決めます（カレンダーの`base.css`とは別のものです）。
-- スマホ表示の切り替えは640px以下です。
-- 画面は「運行状況（行き先ごとのまとめ・各社のカード）」と「飛行機が止まったら？」の2つに分けています。641px以上は2カラムです（左に運行状況のパネル、見出しと更新ボタンはパネルの上端。持ち手で幅を変えられ、この端末に覚えます。右に「飛行機が止まったら？」とフッター）。左右の列はどちらも画面の高さの枠で、中だけスクロールし、ページ全体はスクロールしません。タッチでは、左右の列を別々の指で同時にスクロールできます（`js/touchpan.js`。ブラウザ標準のスクロールは同時に1か所しか動かず、左右に1本ずつ指を置くとピンチ扱いになってどちらも動かないため、2カラムの列は`touch-action: none`にして指の動きを自前で受けます。慣性つき。動かしたあとのクリックは止めます）。640px以下（スマホ）はタブで1つずつ表示します。
-- 行き先ごとのまとめは縦の路線図です（小樽・札幌・新千歳空港・苫小牧駅・苫小牧港・本州）。手段ごとの線を各社の色で引き、状態は線の描き方と○△×の印で示します。配線は`js/routemap.js`にあります。
-- タブ（運行状況／飛行機が止まったら？、今いる場所）は←→・Home・Endで移れます。運行状況のタブは移るとすぐ切り替わり、今いる場所は選ぶとこの端末に覚えるので、Enter・スペースで選びます。
-- 「動きを減らす」設定のときは、カードへのなめらかなスクロールと持ち手の伸び縮みの動きを止めます。
-- 「飛行機が止まったら？」は樹形図です。今いる場所（札幌・新千歳空港・小樽（小樽・小樽築港・ウイングベイ）の3タブ）を選ぶと、「今いる場所→港（行き方つき）→便→着く港」の枝を描きます。選んだ場所はこの端末に覚えます。
-- ServiceWorkerは使いません（運行情報は古いものを出すと危険なため、キャッシュしません）。
+### フロントエンド
 
-## ローカルで確認
+`website/`を任意の静的サーバー（VSCodeのLive Serverなど）で配信します。
 
-`website/`を静的サーバーで配信。VSCode拡張のLiveServerなどを使用してください。`?sample`でサンプル表示、`?embed=1`でカレンダーのサイドバーに埋め込むときの表示（カレンダーへ戻るリンクを隠す）。Workerを手元で動かす方法は[worker/README.md](worker/README.md)。
+- `?sample`：`sample.json`を表示
+- `?api=http://localhost:8787/status.json`：取得先APIを差し替え（`localhost`・`127.0.0.1`のみ有効）
+- `?embed=1`：カレンダー埋め込み時の表示を確認
+- `?sample&edit`：路線図の配線エディタを右側に表示（`localhost`・`127.0.0.1`のみ有効。編集内容を`website/js/routemap.js`へ保存可能）
 
-路線図の配線は、手元で`index.html?sample&edit`を開くと右に出る配線エディタで直せます。駅の追加・並べ替え・改名・幅（カプセルの左端と右端の列。空欄なら停まる線に合わせる）、線の始まりと終わり・列・停まる駅を変えると、その場で描き直します。地図の線を押すと選べて、選んでいるあいだは←→で列を動かせます。同じ列で重なる線などは「気になるところ」に出ます。「保存」で`website/js/routemap.js`を書き直します（初回にファイルを選ぶ。Chrome・Edge。ほかのブラウザはダウンロードになるので置き換える）。エディタは手元（localhost・127.0.0.1）でしか読み込みません。
+### Worker
+
+```sh
+# Cloudflareを使わずに収集処理だけ1回実行（事業者への連続実行は避けること）
+node worker/scripts/collect-local.mjs website/_local.json
+
+# ローカルでWorkerを起動し、Cron実行を模擬
+cd worker && npm install && npm run dev
+curl "http://localhost:8787/__scheduled?cron=2-59/5+*+*+*+*"
+```
+
+LLM処理のローカル検証や環境変数の詳細は[worker/README.md](worker/README.md)を参照してください。
 
 ## デプロイ
 
-- ページ：Actionsで手動実行するか、VSCodeでこのフォルダを開いてF5（「Deploy:push→GitHubPages」）を実行すると、`main`をpushしてGitHubActionsの[deploy-pages.yml](.github/workflows/deploy-pages.yml)を起動し、`website/`がGitHubPagesに公開されます。公開する前に、`js/main.js`から読むモジュールをesbuildで1本にまとめて圧縮し（配線エディタは除く）、`index.html`から読むJS・CSSに`?v=`（デプロイ時刻）を付けます。未コミットの変更があると中断します。F5の場合は、公開URLの`index.html`が新しくなる（CDNに反映される）まで待ってから完了と表示します。
-- カレンダーと一括：sm27calendarのフォルダを開いてF5で「Deploy:一括（カレンダー＋運行情報）」を選ぶと、両方のデプロイを同時に実行します（手元では`hokkaido_delay/`をsm27calendarの中に置いているため）。
-- Worker：CloudflareのGitHub連携（WorkersBuilds）で、`main`にpushすると`worker/`が自動でデプロイされます。
+- **フロントエンド（GitHub Pages）**：GitHub Actionsの`deploy-pages.yml`を手動実行するか、VSCodeでF5（「Deploy: push → GitHub Pages」／`tools/deploy-pages.mjs`）を実行します。未コミットの変更がある場合は中断し、デプロイ完了後に公開URLのCDN反映まで待機します。姉妹プロジェクト`sm27calendar`のF5一括デプロイからも同時に実行されます。
+- **バックエンド（Cloudflare Worker）**：Cloudflare Workers BuildsのGitHub連携により、`main`へのpushで`worker/`配下の変更が自動デプロイされます。
 
-## 注意
+## ドキュメント
 
-- 本プロジェクトは交通事業者・SNOWMIKU公式とは無関係です。
-- 運行情報の取得について、権利者からの停止の要望があった際には即時停止いたします。
+- [document/technicalSpec.md](document/technicalSpec.md)：システム全体・Worker・フロントエンド・デプロイの技術仕様（コード正本）
+- [worker/README.md](worker/README.md)：Workerの運用・ローカル実行・`/health`監視・無料枠の目安
+- [document/delayProgress.md](document/delayProgress.md)：設計判断の経緯・実装ログ・残タスク
+- [document/tienResearch.md](document/tienResearch.md)：初期調査資料
 
-## 問い合わせ
+## 注意・問い合わせ
 
-[@realryo1](https://x.com/realryo1)のDM、リプライ
-
-realryo1アットマークジーメールドットコム（検索避けです）
+- 本プロジェクトは交通事業者およびSNOWMIKU公式とは無関係です。
+- 運行情報の取得について権利者から停止の要望があった場合は即時停止します。
+- 連絡先：[@realryo1](https://x.com/realryo1)（XのDM・リプライ）／`realryo1アットマークジーメールドットコム`
