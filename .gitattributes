@@ -1,0 +1,2 @@
+# 改行は LF に固定する。Windows の core.autocrlf（git ごとに有無が違う）に左右されず、F5 のデプロイの「未コミットの変更」判定が狂わないようにする
+* text=auto eol=lf
