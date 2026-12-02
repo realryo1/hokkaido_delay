@@ -14,6 +14,7 @@
 ・sm27calendarのofficial/（著作物）をこのリポジトリに持ち込まない。文章は書き写さず、使ってよいのはカラーパレットと事実のみ（画像は次の項目）。
 ・公式の画像は、イラストを使わない。文字や図柄が中心のもの、一部分、引用の範囲なら使ってよい（出典を示す）。
 ・localStorageなどのキーはhokkaido-delay-で始める（同じrealryo1.github.ioのオリジンでカレンダーと共有されるため）。
+・gitのメールアドレスは公開のままで問題ない。
 
 運行情報（website/・worker/）
 ・実装と進捗はdocument/delayProgress.mdに書き、進めたら更新する。
