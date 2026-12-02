@@ -105,7 +105,7 @@ export async function fetchOkadama() {
     .map((id) => {
       const c = counts[id];
       const bad = c.cancelled + c.diverted;
-      // 欠航が3割を超えたら「大規模欠航」、欠航・引き返しか30分以上の遅れが1便でもあれば「遅れ・欠航あり」
+      // 欠航・引き返し等が3割以上なら「大規模欠航」、欠航・引き返しか30分以上の遅れが1便でもあれば「遅れ・欠航あり」
       const status = c.total && bad / c.total >= 0.3 ? "suspended" : bad + c.delayed_30 > 0 ? "delay" : "normal";
       return { id, name: GROUPS[id]?.name || "そのほか", status, ...c };
     });

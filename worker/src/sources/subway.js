@@ -26,7 +26,7 @@ export async function fetchSubway() {
 
   const items = LINES.map((l) => {
     const f = found.get(l.name);
-    // 文言は「平常運転しています」「遅れが発生しています」程度の短い定型句なので、そのまま表示に使う
+    // 文言は「平常運転しています」「遅れが発生しています」程度の短い定型句（現在は画面では表示せず、記録として JSON に残す）
     return f
       ? { id: l.id, name: l.name, status: judge(f.mark, f.text), message: f.text, url: OFFICIAL }
       : { id: l.id, name: l.name, status: "unknown", message: null, url: OFFICIAL };

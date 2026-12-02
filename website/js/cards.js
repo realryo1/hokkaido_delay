@@ -356,8 +356,10 @@ function renderFerry(services) {
     name: "フェリー",
     note: "各社のトップページの運航情報から状態だけを表示しています（シルバーフェリー・さんふらわあ・新日本海フェリーは、お知らせが出ているときだけ便ごとの状況を読み取ります）。「Haiku5.5による補足」は、お知らせを AI（Claude Haiku 5.5）で読み取った要約・補足・臨時便などで、誤りがあることがあります。詳しい案内は各社のリンク先へ。",
   });
+  const okSvc = FERRIES.map((id) => services[id]).find((s) => s?.ok);
+  const time = okSvc ? `<span class="dl-card__time">${esc(hhmm(okSvc.fetched_at))} 取得</span>` : "";
   return `<section class="dl-card" id="dl-ferry">
-      <h2 class="dl-card__title">フェリー（北海道航路）<span class="dl-card__time">${esc(hhmm(services[FERRIES.find((id) => services[id])].fetched_at))} 取得</span></h2>
+      <h2 class="dl-card__title">フェリー（北海道航路）${time}</h2>
       <ul class="dl-rows">${rows.join("")}</ul>
     </section>`;
 }

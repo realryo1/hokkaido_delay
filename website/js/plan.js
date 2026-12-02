@@ -92,9 +92,11 @@ export function initPlan() {
     const m = ((min % 1440) + 1440) % 1440;
     return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
   };
-  // 日本時間の「今日」の日付と、0時からの分
+  // 日本時間の「今日」の日付と、0時からの分（?sample 時はサンプルの更新時刻を基準にする）
+  let fixedNow = null;
+  let userEditedTime = false;
   const jstNow = () => {
-    const t = new Date(Date.now() + 9 * 3600 * 1000);
+    const t = new Date((fixedNow ?? Date.now()) + 9 * 3600 * 1000);
     return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
   };
   const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -336,14 +338,23 @@ export function initPlan() {
     $tree.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   });
 
-  $time.addEventListener("input", render);
+  $time.addEventListener("input", () => {
+    userEditedTime = true;
+    render();
+  });
   $now?.addEventListener("click", () => {
+    userEditedTime = false;
     $time.value = "";
     render();
   });
   render();
   // main.js が運行情報を取得するたびに呼ぶ
   return (data) => {
+    const nextFixed = data?.sample && data.updated_at ? Date.parse(data.updated_at) : null;
+    if (nextFixed !== fixedNow) {
+      fixedNow = Number.isFinite(nextFixed) ? nextFixed : null;
+      if (!userEditedTime) $time.value = "";
+    }
     const sv = data?.services || {};
     silver = sv.silverferry || null;
     snf = sv.snf || null;
