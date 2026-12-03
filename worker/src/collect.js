@@ -35,7 +35,15 @@ const SOURCES = [
 
 export async function collect(prev = null) {
   const now = jstIso();
-  const results = await Promise.allSettled(SOURCES.map((s) => s.run()));
+  const prevWarnIds = new Set((prev?.meta?.source_warnings || []).map((w) => w.id));
+  const results = await Promise.allSettled(
+    SOURCES.map((s) => {
+      const old = prev?.services?.[s.id];
+      // 前回成功時のデータがあり、警告も出ていないときだけ条件付きリクエストの検証子を渡す
+      const cache = old?.last_success_at && !prevWarnIds.has(s.id) ? old.http_cache || null : null;
+      return s.run({ cache });
+    })
+  );
   const services = {};
   const errors = [];
   const warnings = [];
@@ -43,14 +51,32 @@ export async function collect(prev = null) {
   SOURCES.forEach((s, i) => {
     const r = results[i];
     const base = { name: s.name, url: s.url };
+    const old = prev?.services?.[s.id];
     if (r.status === "fulfilled") {
+      if (r.value?.notModified) {
+        if (old?.last_success_at) {
+          services[s.id] = {
+            ...old,
+            ...base,
+            ok: true,
+            fetched_at: now,
+            last_success_at: now,
+            fail_count: 0,
+            ...(r.value.http_cache ? { http_cache: r.value.http_cache } : {}),
+          };
+          return;
+        }
+        errors.push({ id: s.id, message: "304 Not Modified（前回データなし）" });
+        const fail_count = (old?.fail_count || 0) + 1;
+        services[s.id] = { ...base, ok: false, fetched_at: now, last_success_at: null, fail_count };
+        return;
+      }
       const { warnings: w = [], ...value } = r.value;
       for (const message of w) warnings.push({ id: s.id, message });
       services[s.id] = { ...base, ok: true, fetched_at: now, last_success_at: now, fail_count: 0, ...value };
       return;
     }
     errors.push({ id: s.id, message: String(r.reason?.message || r.reason).slice(0, 200) });
-    const old = prev?.services?.[s.id];
     const fail_count = (old?.fail_count || 0) + 1;
     services[s.id] = old
       ? { ...old, ...base, ok: false, fetched_at: now, fail_count }

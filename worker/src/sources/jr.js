@@ -2,7 +2,7 @@
 // area_01.json（札幌近郊エリア）1本に、全エリア・全線区の「本日／明日」の状態が入っている。
 // 状態は 0：運休・遅延に関する情報なし、1：運休・30分以上の遅延・運転見合わせが発生、2：サービス時間外（深夜）。
 // 遅れと運休の区別はない（値の意味は webunkou の js/common_area_operation.js と同じ）。
-import { get } from "../http.js";
+import { getConditional } from "../http.js";
 
 const BASE = "https://www3.jrhokkaido.co.jp/webunkou/";
 
@@ -17,8 +17,10 @@ const LINES = [
 
 const toStatus = (v) => ({ 0: "normal", 1: "delay", 2: "offhours" })[v] || "unknown";
 
-export async function fetchJr() {
-  const data = await get(`${BASE}json/area/area_01.json`, { type: "json" });
+export async function fetchJr({ cache = null } = {}) {
+  const res = await getConditional(`${BASE}json/area/area_01.json`, { type: "json", cache });
+  if (res.notModified) return { notModified: true, http_cache: res.cache };
+  const data = res.body;
   if (!data.today || !data.tomorrow) throw new Error("JR: 想定外の形式");
 
   const items = LINES.map((l) => ({
@@ -35,5 +37,6 @@ export async function fetchJr() {
     source_time: data.time || null, // 例「2026年10月25日 19時56分現在」
     items,
     warnings: unknown.map((i) => `JR: ${i.name} の状態が読めない`),
+    ...(res.cache ? { http_cache: res.cache } : {}),
   };
 }

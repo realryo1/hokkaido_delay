@@ -1,7 +1,7 @@
 // 新千歳空港（国内線）：北海道エアポート公式 FIS が画面描画に使っている JSON
 // 当日の出発（DA: "D"）・到着（DA: "A"）全便が1本に入っている。
 // Airline[0] が実際の運航会社（以降はコードシェア）。備考は RemarkID で分類する（公式 FIS の main.js と同じ対応表）。
-import { get } from "../http.js";
+import { getConditional } from "../http.js";
 
 const URL = "https://www.hokkaido-airports.com/api/v1/new-chitose/static/fis/domestic/today.json";
 const OFFICIAL = "https://www.hokkaido-airports.com/ja/new-chitose/airport/fis/";
@@ -45,8 +45,10 @@ function delayMin(f) {
   return Number.isFinite(d) ? d : null;
 }
 
-export async function fetchAirport() {
-  const data = await get(URL, { type: "json" });
+export async function fetchAirport({ cache = null } = {}) {
+  const res = await getConditional(URL, { type: "json", cache });
+  if (res.notModified) return { notModified: true, http_cache: res.cache };
+  const data = res.body;
   if (data.status !== "success" || !Array.isArray(data.items)) throw new Error("空港: 想定外の形式");
 
   const counts = Object.fromEntries(
@@ -95,5 +97,5 @@ export async function fetchAirport() {
   });
   flights.sort((a, b) => a.scheduled.localeCompare(b.scheduled));
 
-  return { source_time: data.updated || null, url: OFFICIAL, groups, flights };
+  return { source_time: data.updated || null, url: OFFICIAL, groups, flights, ...(res.cache ? { http_cache: res.cache } : {}) };
 }

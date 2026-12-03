@@ -48,7 +48,9 @@
 
 1. `DELAY_KV.get("status", "json")`で前回のJSONを取得（取得失敗時は`null`）。
 2. `collect(prev)`（`worker/src/collect.js`）で11事業者を`Promise.allSettled`により並行取得。
-   - 成功時：`ok: true`、`fetched_at: now`、`last_success_at: now`、`fail_count: 0`を設定。ソースが返した`warnings`は`meta.source_warnings`へ集約。
+   - 前回成功時のデータ（`last_success_at`）があり、かつ前回の`meta.source_warnings`に該当しない事業者は、`prev.services[id].http_cache`（`etag`・`last_modified`）をソースへ渡す。
+   - 成功時（200）：`ok: true`、`fetched_at: now`、`last_success_at: now`、`fail_count: 0`を設定。ソースが返した`warnings`は`meta.source_warnings`へ集約。
+   - 未更新時（304 Not Modified）：前回のサービスデータを維持したまま`ok: true`、`fetched_at: now`、`last_success_at: now`、`fail_count: 0`とし、`http_cache`を更新。
    - 失敗時：`meta.source_errors`へ記録（メッセージ最大200文字）し、前回のサービスデータを維持したまま`ok: false`、`fetched_at: now`、`fail_count: prev + 1`とする（段階的縮退）。前回データがない場合は`last_success_at: null`。
 3. `addNotes(env, next.services, prev?.services)`（`worker/src/notes.js`）を実行し、フェリー3社のお知らせに対するLLM要約・補足を付与。
    - 予期せぬ例外が発生した場合は`meta.source_errors`に`{ id: "llm", message }`を追加し、`meta.fallback_active = true`にして収集結果自体は保存する。
@@ -103,6 +105,7 @@
 - タイムアウト：`TIMEOUT_MS = 8000`（`AbortSignal.timeout`）
 - JSON取得時は先頭BOM（`\uFEFF`）を除去してからパース（JR北海道対策）。
 - `withDate: true`指定時は`Last-Modified`ヘッダーをJST ISO文字列へ変換して返す。
+- `getConditional(url, { type, cache, useEtag = true })`：前回の`cache`（`{ etag, last_modified }`）があれば`If-None-Match`・`If-Modified-Since`を付与して取得する（`useEtag: false`時は`Last-Modified`のみ使用）。`304 Not Modified`時はボディを読まず`{ notModified: true, body: null, lastModified, cache }`を返し、`200`時はパース結果と新しい`cache`を返す。
 
 ### 2.5 `status.json`スキーマ概要
 
@@ -119,7 +122,8 @@
       "fetched_at": "2026-12-02T14:57:05+09:00",
       "last_success_at": "2026-12-02T14:57:05+09:00",
       "fail_count": 0,
-      "source_time": "事業者側の更新時刻（ISOまたは文字列、なければnull）"
+      "source_time": "事業者側の更新時刻（ISOまたは文字列、なければnull）",
+      "http_cache": { "etag": "任意", "last_modified": "任意（条件付きリクエスト対応ソースのみ）" }
       // 以下、事業者固有フィールド
     }
   },
@@ -135,11 +139,11 @@
 
 | ID              | ソース             | 取得先・形式                                                                        | 抽出内容・状態判定                                                                                                                                                                                                                                                                                                                                          | 失敗・警告条件                                                                                      |
 | --------------- | ------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `jr`          | `jr.js`          | `www3.jrhokkaido.co.jp/webunkou/json/area/area_01.json`（JSON・BOM付）            | 5線区（`airport`, `hakochise`, `gakuen`, `express`, `shinkansen`）の本日・明日状態。`0`→`normal`、`1`→`delay`、`2`→`offhours`、他→`unknown`                                                                                                                                                                                     | `today`/`tomorrow`欠落または全線区の本日が`unknown`で失敗。一部（明日含む）が`unknown`で警告                      |
-| `subway`      | `subway.js`      | `operationstatus.city.sapporo.jp/unkojoho/top.html`（HTML）                       | 3路線（`nanboku`, `tozai`, `toho`）。「見合/運休/運転を中止」→`suspended`、`status_o`または「平常」→`normal`、他→`delay`                                                                                                                                                                                                                   | 3路線とも未検出で失敗。一部未検出で警告                                                             |
-| `airport`     | `airport.js`     | `hokkaido-airports.com/api/v1/new-chitose/static/fis/domestic/today.json`（JSON） | `Airline[0]`（運航会社）で3系列（`ana`, `jal`, `other`）に集計。`RemarkID`/文言で`cancelled`/`diverted`/`delayed`/`done`/`normal`分類。`(cancelled+diverted)/total >= 0.3`→`suspended`、欠航・引き返し等または30分以上遅れあり→`delay`、他→`normal`。`flights`には欠航・遅れ・引き返し等と30分以上遅延済（`done`）を格納 | `status !== "success"`、`items`非配列、全便0件で失敗                                            |
+| `jr`          | `jr.js`          | `www3.jrhokkaido.co.jp/webunkou/json/area/area_01.json`（JSON・BOM付・条件付きGET）            | 5線区（`airport`, `hakochise`, `gakuen`, `express`, `shinkansen`）の本日・明日状態。`0`→`normal`、`1`→`delay`、`2`→`offhours`、他→`unknown`                                                                                                                                                                                     | `today`/`tomorrow`欠落または全線区の本日が`unknown`で失敗。一部（明日含む）が`unknown`で警告                      |
+| `subway`      | `subway.js`      | `operationstatus.city.sapporo.jp/unkojoho/top.html`（HTML・条件付きGET/`Last-Modified`のみ）                       | 3路線（`nanboku`, `tozai`, `toho`）。「見合/運休/運転を中止」→`suspended`、`status_o`または「平常」→`normal`、他→`delay`                                                                                                                                                                                                                   | 3路線とも未検出で失敗。一部未検出で警告                                                             |
+| `airport`     | `airport.js`     | `hokkaido-airports.com/api/v1/new-chitose/static/fis/domestic/today.json`（JSON・条件付きGET） | `Airline[0]`（運航会社）で3系列（`ana`, `jal`, `other`）に集計。`RemarkID`/文言で`cancelled`/`diverted`/`delayed`/`done`/`normal`分類。`(cancelled+diverted)/total >= 0.3`→`suspended`、欠航・引き返し等または30分以上遅れあり→`delay`、他→`normal`。`flights`には欠航・遅れ・引き返し等と30分以上遅延済（`done`）を格納 | `status !== "success"`、`items`非配列、全便0件で失敗                                            |
 | `okadama`     | `okadama.js`     | `okadama-airport.co.jp/flight/`（HTML `#dep_table`/`#arr_table`）             | ロゴ画像名（`jal`/`tok`/`fda`、他は`other`）で系列化。備考の「欠航」→`cancelled`、「天候不良/引き返し/ダイバート/目的地変更」→`diverted`、「遅れ/遅延」または変更時刻＞定刻→`delayed`、「出発済/到着済」→`done`。系列状態判定は`airport`と同一。便のある系列のみ出力                                                                  | `#dep_table`または`#arr_table`欠落で失敗（便0件は正常扱い）                                     |
-| `expressway`  | `expressway.js`  | `ihighway.jp/datas/json/traffic.json`（JSON＋`Last-Modified`）                  | `area01`の`trafficInfo`/`otherTrafficInfo`から道央道（`near`キーワード9語に一致する区間）と札樽道を抽出。`closed`あり→`suspended`、`MAJOR`9種あり→`delay`、他→`normal`                                                                                                                                                                 | `area01`構造欠落で失敗。未知の規制種別は警告                                                      |
+| `expressway`  | `expressway.js`  | `ihighway.jp/datas/json/traffic.json`（JSON＋`Last-Modified`・条件付きGET）                  | `area01`の`trafficInfo`/`otherTrafficInfo`から道央道（`near`キーワード9語に一致する区間）と札樽道を抽出。`closed`あり→`suspended`、`MAJOR`9種あり→`delay`、他→`normal`                                                                                                                                                                 | `area01`構造欠落で失敗。未知の規制種別は警告                                                      |
 | `chuobus`     | `chuobus.js`     | `chuo-bus.co.jp/support/stop/?ope=feed&topic=stop_list`（RSS）                    | 空港連絡バス（`airport`）・高速おたる号（`otaru`）・高速とまこまい号（`tomakomai`）を抽出。項目が1件以上あればグループ`delay`。個別項目は「運休中」→`suspended`、一部運休系→`delay`                                                                                                                                                           | `<channel>`欠落またはチャンネル題名が`北海道中央バス運休情報`と不一致で失敗。状態語未検出は警告 |
 | `hokto`       | `hokto.js`       | `www.hokto.co.jp/`（HTML `airport-area`）                                       | 系統ごとのアイコン番号（`01`→`normal`, `02`→`delay`, `03`→`suspended`）と文言を抽出                                                                                                                                                                                                                                                          | `airport-area`欠落または系統0件で失敗。未知アイコンは警告                                         |
 | `silverferry` | `silverferry.js` | `www.silverferry.jp/`（HTML）＋異常時のみお知らせHTML                             | トップの`status normal`/`delay`と定型文を取得。`status !== "normal"`かつ自社お知らせURLありのときのみお知らせを取得し、正規表現で`sailings`と`unread`を抽出し、本文を`noticeTexts`へ格納（最大6000字）                                                                                                                                          | トップ欄欠落で失敗。未知クラスは警告。お知らせ取得失敗時は`sailings: null`で継続                  |

@@ -3,7 +3,7 @@
 // area01.trafficInfo（通行止・チェーン規制・事故など）と area01.otherTrafficInfo（工事の車線規制・速度規制など）に、
 // 種類ごとに [{ roadName, info: [{ title（区間）, direction, reason, detail, coordinate }] }] がある。
 // 取り込むのは路線・区間・方向・種類・原因（「作業」「事故」などの短い語）だけで、座標は使わない。
-import { get } from "../http.js";
+import { getConditional } from "../http.js";
 
 const URL = "https://ihighway.jp/datas/json/traffic.json";
 
@@ -40,8 +40,10 @@ const ROADS = [
   { id: "sasson", name: "札樽道（札幌〜小樽）", road: "札樽道", near: null },
 ];
 
-export async function fetchExpressway() {
-  const { body: data, lastModified } = await get(URL, { type: "json", withDate: true });
+export async function fetchExpressway({ cache = null } = {}) {
+  const res = await getConditional(URL, { type: "json", cache });
+  if (res.notModified) return { notModified: true, http_cache: res.cache };
+  const { body: data, lastModified } = res;
   const area = data?.area01;
   if (!area?.trafficInfo || !area?.otherTrafficInfo) throw new Error("高速道路: 北海道エリアの規制情報が見つからない");
 
@@ -81,5 +83,5 @@ export async function fetchExpressway() {
   // 知らない種類が増えたら、表示名を足すために知らせる（キーのまま表示はされる）
   if (unknownKinds.size) warnings.push(`高速道路: 未知の規制の種類 ${[...unknownKinds].join(", ")}`);
 
-  return { source_time: lastModified, url: "https://ihighway.jp/", roads, warnings };
+  return { source_time: lastModified, url: "https://ihighway.jp/", roads, warnings, ...(res.cache ? { http_cache: res.cache } : {}) };
 }

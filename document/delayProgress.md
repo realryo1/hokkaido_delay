@@ -3,7 +3,7 @@
 `tienResearch.md`（調査資料）をもとに作っている運行情報機能の、実際の実装と進捗。
 SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ページとして作り始め、2026-10-27に姉妹プロジェクトとして別リポジトリ（`realryo1/hokkaido_delay`）に分けた。`website/`（表示）と`worker/`（収集）に分けて作っている。
 
-最終更新：2026-11-19
+最終更新：2026-12-03
 
 ## 全体の構成
 
@@ -292,6 +292,7 @@ SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ペー
   - `index.html`のpostMessage受信で`ev.origin`も確かめる。新ドメインは`deploy-pages.yml`の`APP_ORIGIN`から注入
   - 「試験版」の表記を全部削除（見出しの札`.dl-head__beta`、`<title>`、README、コメント）
   - 路線図の右の列の残り（`verdict`・`routemap.js`の`sub`/`captions`/`topNote`・配線エディタのその設定）を削除
+- [x] 条件付きリクエスト（`If-None-Match`／`If-Modified-Since`）をサーバー対応4社（新千歳空港`today.json`・高速道路`traffic.json`・JR北海道`area_01.json`・札幌市営地下鉄`top.html`）に導入（2026-12-03）。`worker/src/http.js`に`getConditional`を追加し、レスポンスの`ETag`・`Last-Modified`を`services[id].http_cache`に保存してKVの読み書き回数を増やさずに次回へ引き継ぐ。`304 Not Modified`時は前回データを維持しつつ`ok: true`・`fetched_at`/`last_success_at`更新・`fail_count: 0`とし、前回`source_warnings`が出ている事業者は条件ヘッダーを付けず再取得する。実サーバーで`today.json`・`area_01.json`は`ETag`＋`Last-Modified`で304、地下鉄`top.html`はApacheの`-gzip`付きETag仕様により`useEtag: false`（`If-Modified-Since`のみ）で304を確認済み（`traffic.json`は`Last-Modified`のみ、裏ノード間で更新時刻がずれる場合は`200`にフォールバック。残り7社は`ETag`・`Last-Modified`ともに非対応）。モック`fetch`で全4社の200・304・失敗からの304回復・警告時スキップ・異常系を検証済み
 - [ ] 気象・防災の枠（津波注意報・警報など。気象庁の情報を使う）
 - [ ] 市電（メンテナンス明け）
 
