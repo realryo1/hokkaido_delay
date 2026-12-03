@@ -41,7 +41,7 @@ export async function collect(prev = null) {
       const old = prev?.services?.[s.id];
       // 前回成功時のデータがあり、警告も出ていないときだけ条件付きリクエストの検証子を渡す
       const cache = old?.last_success_at && !prevWarnIds.has(s.id) ? old.http_cache || null : null;
-      return s.run({ cache });
+      return s.run({ cache, prev: old?.last_success_at ? old : null });
     })
   );
   const services = {};

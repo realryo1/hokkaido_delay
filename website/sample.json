@@ -11,10 +11,10 @@
       "last_success_at": "2027-02-06T10:30:00+09:00",
       "source_time": "2027年2月6日 10時28分現在",
       "items": [
-        { "id": "airport", "name": "快速エアポート", "status": "delay", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=02" },
-        { "id": "hakochise", "name": "函館線・千歳線（札幌近郊）", "status": "delay", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=03" },
-        { "id": "gakuen", "name": "学園都市線", "status": "normal", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=04" },
-        { "id": "express", "name": "特急列車（北斗・カムイ など）", "status": "delay", "tomorrow": "delay", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=01" },
+        { "id": "airport", "name": "快速エアポート", "status": "delay", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=02", "live": { "delayed": 4, "max_delay": 35, "cancelled": 1 } },
+        { "id": "hakochise", "name": "函館線・千歳線（札幌近郊）", "status": "delay", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=03", "live": { "delayed": 3, "max_delay": 20, "cancelled": 2 } },
+        { "id": "gakuen", "name": "学園都市線", "status": "normal", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=04", "live": { "delayed": 1, "max_delay": 8, "cancelled": 0 } },
+        { "id": "express", "name": "特急列車（北斗・カムイ など）", "status": "delay", "tomorrow": "delay", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=01", "live": { "delayed": 2, "max_delay": 40, "cancelled": 1 } },
         { "id": "shinkansen", "name": "北海道新幹線", "status": "normal", "tomorrow": "normal", "url": "https://www3.jrhokkaido.co.jp/webunkou/senku.html?id=24" }
       ]
     },

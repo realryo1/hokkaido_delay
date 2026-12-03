@@ -6,7 +6,7 @@ import { judgeFerry } from "./ferry.js";
 // 1分ごとの描き直しで消えないよう、一覧の開閉とチェックの状態をここに持つ（出発・到着済の便は最初は隠す。フェリーの便ごとの状況は最初は閉じる）
 // 便の一覧は新千歳空港（airport）と丘珠空港（okadama）で別々に持つ。変えるのは main.js のイベント
 // フェリーの便ごとの状況も会社別（sailingsOpen[id]）
-export const ui = { flightsOpen: { airport: false, okadama: false }, showDone: { airport: false, okadama: false }, sailingsOpen: {} };
+export const ui = { flightsOpen: { airport: false, okadama: false }, showDone: { airport: false, okadama: false }, sailingsOpen: {}, jrOpen: {} };
 
 // 取得に失敗している事業者：見出し（フェリーは社名）の横に小さく「情報途絶（最終取得 07:57）」と出す。
 // 状態は前回のものを出さず「？ 情報途絶」にする。公式へは見出し（社名）のリンクから
@@ -19,11 +19,12 @@ let notes = [];
 
 // id（jr / subway / airport など）でカードにコーポレートカラーを付ける（delay.css の .dl-card--{id}）
 // 見出しが公式の運行情報へのリンクを兼ねる。note は備考（最後の枠に回す）
-function card(id, svc, body, timeText, note = "") {
+function card(id, svc, body, timeText, note = "", hint = "") {
   const time = svc.ok ? (timeText ? `<span class="dl-card__time">${esc(timeText)}</span>` : "") : staleTag(svc);
+  const sub = svc.ok && hint ? `<span class="dl-card__hint">${esc(hint)}</span>` : "";
   if (note && (svc.ok || svc.last_success_at)) notes.push({ name: svc.name, note });
   return `<section class="dl-card dl-card--${esc(id)}" id="dl-${esc(id)}">
-      <h2 class="dl-card__title"><a href="${esc(officialUrl(id))}" target="_blank" rel="noopener">${esc(svc.name)}</a>${time}</h2>
+      <h2 class="dl-card__title"><span class="dl-card__head"><a href="${esc(officialUrl(id))}" target="_blank" rel="noopener">${esc(svc.name)}</a>${sub}</span>${time}</h2>
       ${svc.ok || svc.last_success_at ? body : ""}
     </section>`;
 }
@@ -46,8 +47,18 @@ const tiles = (svc, list) =>
 const details = (svc, items) => (svc.ok && items.length ? `<ul class="dl-subitems">${items.join("")}</ul>` : "");
 
 // JR北海道：本日の状態だけ（明日は出さない）。函館線・千歳線と学園都市線は「札幌近郊」の1枚にまとめ、悪い方の状態を出す
+// 高速道路と同じく、左に状態のタイル（area_01.json の判定）、右に主要3駅（札幌・新千歳空港・小樽）発の5分以上の遅れ・運休本数を補足表示する
 const WORSE = { suspended: 4, delay: 3, unknown: 2, normal: 1, offhours: 0 };
 const JR_SAPPORO = ["hakochise", "gakuen"];
+function mergeJrLive(list) {
+  const lives = list.map((i) => i.live).filter(Boolean);
+  if (!lives.length) return null;
+  return {
+    delayed: lives.reduce((s, l) => s + (l.delayed || 0), 0),
+    max_delay: Math.max(0, ...lives.map((l) => l.max_delay || 0)),
+    cancelled: lives.reduce((s, l) => s + (l.cancelled || 0), 0),
+  };
+}
 function renderJr(svc) {
   const items = svc.items || [];
   const near = items.filter((i) => JR_SAPPORO.includes(i.id));
@@ -55,11 +66,37 @@ function renderJr(svc) {
     if (!JR_SAPPORO.includes(i.id)) return [i];
     if (i !== near[0]) return [];
     const worst = near.reduce((a, b) => ((WORSE[b.status] ?? 2) > (WORSE[a.status] ?? 2) ? b : a));
-    return [{ ...worst, id: near[0].id, name: "札幌近郊" }];
+    return [{ ...worst, id: near[0].id, name: "札幌近郊", live: mergeJrLive(near) }];
   });
-  const body = tiles(svc, list.map((i) => ({ name: i.name, status: i.status, label: i.status === "delay" ? "遅れ・運休" : "", href: jrUrl(i.id) })));
-  const note = "運休・30分以上の遅れ・運転見合わせがあるかどうかだけです。深夜はサービス時間外です。詳しくは各線区のリンク先へ。";
-  return card("jr", svc, body, svc.source_time, note);
+  const cells = list.map((i) => {
+    const label = i.status === "delay" ? "遅れ・運休" : TILE_LABEL[i.status] || TILE_LABEL.unknown;
+    const href = jrUrl(i.id);
+    const hasLive = svc.ok && (i.live?.delayed > 0 || i.live?.cancelled > 0);
+    if (!hasLive) {
+      return tile(
+        svc.ok
+          ? { name: i.name, status: i.status, label: i.status === "delay" ? "遅れ・運休" : "", href }
+          : { name: i.name, status: "unknown", label: STALE, href }
+      );
+    }
+    const open = !!ui.jrOpen[i.id];
+    const btn = `<button type="button" class="dl-tile is-${esc(i.status || "unknown")}" aria-expanded="${open}" data-jr-toggle="${esc(i.id)}">
+        <span class="dl-tile__name">${esc(i.name.replace(/（.*$/, ""))}</span>
+        <span class="dl-tile__mark" aria-hidden="true">${mark(i.status)}</span>
+        <span class="dl-tile__label">${esc(label)}</span>
+      </button>`;
+    if (!open) return `<li class="dl-jr-item">${btn}</li>`;
+    const lines = [];
+    if (i.live.delayed > 0) lines.push(`<p class="dl-road__minor">5分以上の遅れ ${i.live.delayed}本（最大${i.live.max_delay}分）</p>`);
+    if (i.live.cancelled > 0) lines.push(`<p class="dl-road__minor">運休・部分運休 ${i.live.cancelled}本</p>`);
+    lines.push(`<p class="dl-road__link"><a href="${esc(href)}" target="_blank" rel="noopener">JR公式で詳細を見る</a></p>`);
+    return `<li class="dl-jr-item is-open">${btn}<div class="dl-jr-body">${lines.join("")}</div></li>`;
+  });
+  const body = `<ul class="dl-tiles">${cells.join("")}</ul>`;
+  const hasDetail = svc.ok && list.some((i) => i.live?.delayed > 0 || i.live?.cancelled > 0);
+  const note =
+    "タイルの状態は運休・30分以上の遅れ・運転見合わせの有無です。在来線は札幌・新千歳空港・小樽発の列車から5分以上の遅れと運休本数を補足しています（該当がある線区はタイルを押すと開閉できます）。深夜はサービス時間外です。";
+  return card("jr", svc, body, svc.source_time, note, hasDetail ? "タップで詳細" : "");
 }
 
 // 地下鉄：路線ごとのタイル（札幌市の案内の文言は状態と同じことなので出さない）

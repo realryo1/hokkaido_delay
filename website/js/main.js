@@ -129,11 +129,18 @@ $reload.addEventListener("click", load);
 $sections.addEventListener(
   "toggle",
   (ev) => {
-    if (ev.target.matches?.(".dl-flights")) ui.flightsOpen[ev.target.dataset.card] = ev.target.open;
+    if (ev.target.matches?.(".dl-flights[data-card]")) ui.flightsOpen[ev.target.dataset.card] = ev.target.open;
     if (ev.target.matches?.(".dl-sailings")) ui.sailingsOpen[ev.target.dataset.card] = ev.target.open;
   },
   true
 );
+$sections.addEventListener("click", (ev) => {
+  const btn = ev.target.closest?.("[data-jr-toggle]");
+  if (!btn) return;
+  const id = btn.dataset.jrToggle;
+  ui.jrOpen[id] = !ui.jrOpen[id];
+  if (last) render(last);
+});
 $sections.addEventListener("change", (ev) => {
   if (!ev.target.matches("[data-show-done]")) return;
   ui.showDone[ev.target.dataset.showDone] = ev.target.checked;
