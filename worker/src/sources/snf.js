@@ -136,16 +136,18 @@ export async function fetchSnf() {
     n.sailings = null;
     n.unread = 0;
   }
-  for (const n of notices.slice(0, MAX_NOTICES)) {
-    if (!/^https?:\/\/www\.snf\.jp\/[\w./-]+$/.test(n.url)) continue;
-    try {
-      const { text, ...parsed } = parseNotice(await get(n.url.replace(/^http:/, "https:")), n.date);
-      Object.assign(n, parsed);
-      if (text) noticeTexts.set(`snf ${n.url}`, text);
-    } catch {
-      n.sailings = null;
-    }
-  }
+  await Promise.all(
+    notices.slice(0, MAX_NOTICES).map(async (n) => {
+      if (!/^https?:\/\/www\.snf\.jp\/[\w./-]+$/.test(n.url)) return;
+      try {
+        const { text, ...parsed } = parseNotice(await get(n.url.replace(/^http:/, "https:")), n.date);
+        Object.assign(n, parsed);
+        if (text) noticeTexts.set(`snf ${n.url}`, text);
+      } catch {
+        n.sailings = null;
+      }
+    })
+  );
   // 状態は事業者の情報のまま（お知らせがあれば delay）。欠航・遅れの便からの「大幅欠航」などの判定はページ側（website/js/ferry.js）
   return { source_time: null, status: notices.length ? "delay" : "normal", list_url: LIST, notices, warnings };
 }
