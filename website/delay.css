@@ -735,6 +735,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
 
 /* ---------- 交通機関ごとのカード ---------- */
 .dl-card {
+  container-type: inline-size;
   margin: 0 0 16px;
   padding: 14px 16px 16px;
   border-radius: 16px;
@@ -786,6 +787,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
    上から 名前・大きな印（○△×−？）・状態の言葉。上の帯は地下鉄はラインカラー、ほかは会社の色
    中身が入りきらないときは、正方形より縦に伸びる（同じ行のタイルは高さがそろう） */
 .dl-tiles {
+  --tile-size: clamp(6.5rem, calc((100cqi - 17px) / 3), 7.5rem);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -794,7 +796,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
   list-style: none;
 }
 .dl-tiles > li { display: flex; flex: 0 0 auto; max-width: 100%; }
-.dl-tiles .dl-tile { width: 7.5rem; height: 7.5rem; flex: 0 0 7.5rem; }
+.dl-tiles .dl-tile { width: var(--tile-size); min-height: var(--tile-size); flex: 0 0 var(--tile-size); }
 .dl-tile {
   aspect-ratio: 1;
   display: grid;
@@ -831,8 +833,8 @@ a.dl-tile:hover .dl-tile__name { text-decoration: underline; }
 
 /* 高速道路：路線ごとに、左にタイル、右に規制の区間（種類のバッジの下に区間を並べる） */
 .dl-card--expressway .dl-card__title a { color: var(--col-ink); text-decoration: underline; text-underline-offset: 3px; }
-.dl-roads { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.dl-road { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; align-items: start; }
+.dl-roads { --tile-size: clamp(6.5rem, calc((100cqi - 17px) / 3), 7.5rem); display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.dl-road { display: grid; grid-template-columns: var(--tile-size) minmax(0, 1fr); gap: 12px; align-items: start; }
 .dl-road__tile .dl-tile { width: 100%; }
 .dl-road__body { display: grid; gap: 10px; min-width: 0; padding-top: 2px; font-size: .8rem; color: var(--col-ink); }
 .dl-road__group { display: grid; justify-items: start; gap: 4px; }
@@ -845,10 +847,11 @@ a.dl-tile:hover .dl-tile__name { text-decoration: underline; }
 /* JR北海道：遅れ・運休がある線区はタイルを押して個別に開閉（閉じたタイルと同じ高さのまま必要な幅だけ横に伸びる） */
 button.dl-tile { border-inline: 0; border-bottom: 0; font: inherit; cursor: pointer; }
 button.dl-tile:hover .dl-tile__name { text-decoration: underline; }
-.dl-jr-item.is-open { align-items: center; gap: 4px; min-height: 7.5rem; border-top: 4px solid var(--brand); border-radius: 12px; background: var(--col-paper-muted); }
-.dl-jr-item.is-open .dl-tile { height: calc(7.5rem - 4px); border-top: 0; background: transparent; }
-.dl-jr-body { display: grid; gap: 3px; min-width: 0; padding: 4px 14px 4px 2px; font-size: .78rem; line-height: 1.35; color: var(--col-ink); }
-.dl-road__link { margin: 0; font-size: .74rem; }
+.dl-jr-item.is-open { width: min(100%, calc(var(--tile-size) * 2 + 8px)); align-items: center; gap: 2px; min-height: var(--tile-size); border-top: 4px solid var(--brand); border-radius: 12px; background: var(--col-paper-muted); }
+.dl-jr-item.is-open .dl-tile { min-height: calc(var(--tile-size) - 4px); border-top: 0; background: transparent; }
+.dl-jr-body { display: grid; gap: 4px; min-width: 0; padding: 4px 6px 4px 0; font-size: .7rem; line-height: 1.35; color: var(--col-ink); }
+.dl-jr-body p { white-space: nowrap; }
+.dl-road__link { margin: 0; font-size: .7rem; }
 
 /* 便の一覧（空港）の表 */
 .dl-table { width: 100%; border-collapse: collapse; font-size: .85rem; }

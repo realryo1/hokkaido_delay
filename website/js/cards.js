@@ -87,9 +87,9 @@ function renderJr(svc) {
       </button>`;
     if (!open) return `<li class="dl-jr-item">${btn}</li>`;
     const lines = [];
-    if (i.live.delayed > 0) lines.push(`<p class="dl-road__minor">5分以上の遅れ ${i.live.delayed}本（最大${i.live.max_delay}分）</p>`);
-    if (i.live.cancelled > 0) lines.push(`<p class="dl-road__minor">運休・部分運休 ${i.live.cancelled}本</p>`);
-    lines.push(`<p class="dl-road__link"><a href="${esc(href)}" target="_blank" rel="noopener">JR公式で詳細を見る</a></p>`);
+    if (i.live.delayed > 0) lines.push(`<p class="dl-road__minor">最大${i.live.max_delay}分遅れ(${i.live.delayed}本)</p>`);
+    if (i.live.cancelled > 0) lines.push(`<p class="dl-road__minor">運休・部分運休(${i.live.cancelled}本)</p>`);
+    lines.push(`<p class="dl-road__link"><a href="${esc(href)}" target="_blank" rel="noopener">JR公式で詳細</a></p>`);
     return `<li class="dl-jr-item is-open">${btn}<div class="dl-jr-body">${lines.join("")}</div></li>`;
   });
   const body = `<ul class="dl-tiles">${cells.join("")}</ul>`;

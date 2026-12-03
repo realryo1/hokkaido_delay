@@ -19,10 +19,18 @@ function initSplit() {
   // 指定された幅（下限をかける前）。画面の幅や路線図が変わったときは、これを基に下限をかけ直す
   let wanted = NaN;
   const gap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 10;
-  // 左の列の下限（px）：一番細い路線図（.dl-map）が縮まない幅。路線図の幅は、線の列の最小幅（--lead と --n × --pitch）の合計
+  // 左の列の下限（px）：路線図（.dl-map）とタイル3並び（7.5rem×3＋すき間）が縮小せずに収まる幅
   const minBoardPx = () => {
     let need = MIN_BOARD;
     const boardW = $board.getBoundingClientRect().width;
+    const $tiles = $board.querySelector(".dl-tiles");
+    if ($tiles) {
+      const tilesW = $tiles.getBoundingClientRect().width;
+      if (tilesW) {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        need = Math.max(need, rem * 7.5 * 3 + 17 + (boardW - tilesW));
+      }
+    }
     for (const $map of $board.querySelectorAll(".dl-map")) {
       const mapW = $map.getBoundingClientRect().width;
       if (!mapW) continue; // 畳まれていて描かれていない路線図は数えない
