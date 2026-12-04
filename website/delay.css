@@ -289,6 +289,16 @@ button { font: inherit; color: inherit; }
   -webkit-tap-highlight-color: transparent;
 }
 .dl-top:hover { filter: brightness(1.05); }
+/* 縦・横に余裕のあるスマホ（iPhone 16・Pixel など。SE の 375×667 は除く）は、
+   バーを高くし角丸も四角に近づけて押しやすくする（カレンダー側の下部バーと数値をそろえる） */
+@media (min-width: 390px) and (max-width: 640px) and (min-height: 640px) {
+  :root {
+    --glass-h: 64px;
+    --glass-radius: 22px;
+  }
+  .dl-tabs__btn { font-size: .84rem; }
+  .dl-top { padding: 0 14px; }
+}
 @media (max-width: 640px) {
   .dl-board:not(.is-active) > .dl-col__body,
   .dl-side:not(.is-active) { display: none; }
