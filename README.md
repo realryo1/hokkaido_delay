@@ -4,7 +4,7 @@
 
 - 公開ページ：<https://realryo1.github.io/hokkaido_delay/>（`noindex`）
 - 配信API：`https://delay.realryo1.com/status.json`
-- 姉妹プロジェクト：[SNOWMIKU2027非公式カレンダー](https://github.com/realryo1/sm27calendar)（<https://realryo1.github.io/sm27calendar/>）
+- 姉妹プロジェクト：[SNOWMIKU2027非公式アプリ](https://github.com/realryo1/sm27calendar)（<https://sm27app.realryo1.jp/>）
 
 > 本ページは非公式です。各社の公開情報を自動で収集・集約しており、内容の正確性や最新性は保証しません。移動前には必ず各社の公式情報を確認してください。本ページについて交通事業者へ問い合わせないでください。
 
