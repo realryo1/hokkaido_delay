@@ -102,8 +102,10 @@ button { font: inherit; color: inherit; }
   --glass-h: 50px;
   --glass-gap: var(--gap);
   --glass-radius: 999px;
-  --tabbar-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b));
-  --embed-nav-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b)); /* カレンダーの下のバー（--nav-h）と同じ式 */
+  /* 画面の下端との隙間。ホームバーの余白（--safe-b）をそのまま空けると iPhone でバーが上がりすぎるので、10px ホームバーに寄せる（カレンダー側と同じ式） */
+  --nav-b: max(var(--glass-gap), calc(var(--safe-b) - 10px));
+  --tabbar-h: calc(var(--glass-h) + var(--glass-gap) + var(--nav-b));
+  --embed-nav-h: calc(var(--glass-h) + var(--glass-gap) + var(--nav-b)); /* カレンダーの下のバー（--nav-h）と同じ式 */
   /* 状態の色：平常は落ち着いた紫、遅れは橙、運休は赤、不明は灰 */
   --st-normal: var(--col-secondary-dark);
   --st-normal-bg: light-dark(#f4f1ff, #2b254a);
@@ -212,7 +214,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: var(--gap);
   height: var(--tabbar-h);
-  padding: var(--glass-gap) var(--gap) calc(var(--glass-gap) + var(--safe-b));
+  padding: var(--glass-gap) var(--gap) var(--nav-b);
   pointer-events: none;
 }
 .is-embed .dl-tabbar {
