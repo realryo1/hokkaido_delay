@@ -56,7 +56,9 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; background-color: var(--col-paper); } /* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める。背景色は iOS Safari のステータスバー色サンプリング安定化のため不透明にする */
+/* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める。背景色は iOS Safari のステータスバー色サンプリング安定化のため不透明にする。
+   地の色は html に持たせ、body は透明にする（html に背景があると body の背景はキャンバスに回らず、body::before のぼかしの上に塗られて隠すため） */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; background-color: var(--col-secondary-lighter); }
 html { touch-action: pan-x pan-y; } /* 二本指・ダブルタップでページ全体が拡大されないように（iPhoneで拡大のあと「繰り返しエラー」になることがある） */
 /* ページ全体のスクロールバーは、画面の幅によらず出さない（ホイール・タッチ・キーではスクロールできる） */
 html { scrollbar-width: none; }
@@ -69,14 +71,15 @@ body {
   letter-spacing: .04em;
   font-feature-settings: "palt";
   color: var(--col-ink);
-  background: var(--col-secondary-lighter);
   min-height: 100dvh;
 }
-/* 背景のぼかしは画面に固定した別のレイヤーに描く（background-attachment: fixed だと、スクロールのたびに画面全体を描き直すため） */
+/* 背景のぼかしは画面に固定した別のレイヤーに描く（background-attachment: fixed だと、スクロールのたびに画面全体を描き直すため）。
+   カレンダーの枠の中では、枠の余白（サイドバー・パンチホールの分）で iframe がずれるので、ずれた分（--frame-t/r/l。index.html が親から受け取る）だけ外へ広げ、
+   枠の背景（iframe の外側）とぼかしの位置・大きさをそろえて境目に段差を出さない */
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(-1 * var(--frame-t, 0px)) calc(-1 * var(--frame-r, 0px)) 0 calc(-1 * var(--frame-l, 0px));
   z-index: -1;
   background:
     radial-gradient(circle at 10% 0%, var(--col-primary-light) 0, transparent 40%),

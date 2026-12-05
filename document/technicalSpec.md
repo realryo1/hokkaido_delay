@@ -267,7 +267,7 @@
   - `index.html`の先頭インラインスクリプトで`html[data-theme]`・`html[data-theme-mode]`・`<meta name="color-scheme">`・`<meta name="theme-color">`（ライト`#ffffff`／ダーク`#1c1830`、iOS Safariの再描画対策で要素ごと差し替え）を初期描画前に同期し、`matchMedia("(prefers-color-scheme: dark)")`の`change`・`visibilitychange`・`pageshow`にも追従する。
 - **iframe埋め込み（`?embed`）**：
   - `index.html`のインラインスクリプトでURLに`embed`パラメータがあれば`<html>`に`.is-embed`を付与（カレンダーへの戻りリンクを非表示）。
-  - 親ウィンドウからの`postMessage`（`{ sm27: "embed", navH: number, theme?: "system" | "light" | "dark" }`）を受信し、CSS変数`--embed-nav-h`（下部タブバーの沈み込み防止）およびテーマ設定（Safariでiframe内の`prefers-color-scheme`が親に従わない仕様への対策）を同期する。
+  - 親ウィンドウからの`postMessage`（`{ sm27: "embed", navH: number, theme?: "system" | "light" | "dark", frame?: { t, r, l } }`）を受信し、CSS変数`--embed-nav-h`（下部タブバーの沈み込み防止）、テーマ設定（Safariでiframe内の`prefers-color-scheme`が親に従わない仕様への対策）、親枠の中でのiframeのずれ`--frame-t/r/l`を同期する。背景のぼかし（`body::before`）は`--frame-t/r/l`だけ外へ広げ、親枠の背景と位置・大きさをそろえて境目に段差を出さない。地の色は`html`が持ち、`body`は透明にする（`html`に背景があると`body`の背景が`body::before`の上に塗られてぼかしが消えるため）。
   - 送信元検証は`ev.source === parent`かつ`ev.origin`が`https://realryo1.github.io`・`__APP_ORIGIN__`（デプロイ時に`https://sm27app.realryo1.jp`へ置換）・ローカルオリジンのいずれか。
 - **末尾スラッシュ強制**：`index.html`先頭で`/\/[^/.]+$/.test(location.pathname)`に該当するパスは末尾`/`付きへ`location.replace`する（相対パス破綻防止）。
 

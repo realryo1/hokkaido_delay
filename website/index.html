@@ -52,6 +52,11 @@
           if (typeof ev.data.navH === "number") {
             document.documentElement.style.setProperty("--embed-nav-h", `${Math.max(0, ev.data.navH)}px`);
           }
+          // 枠の中での iframe のずれ（delay.css の body::before のぼかしを枠の背景にそろえる）
+          for (const k of ["t", "r", "l"]) {
+            const v = ev.data.frame?.[k];
+            if (typeof v === "number") document.documentElement.style.setProperty(`--frame-${k}`, `${Math.max(0, v)}px`);
+          }
           if (typeof ev.data.theme === "string") applyTheme(ev.data.theme);
         });
       }
