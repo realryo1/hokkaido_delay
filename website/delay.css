@@ -1,34 +1,51 @@
 /* 北海道運行情報のスタイル。1枚のファイルに、土台（配色・フォント・背景・フッター）と画面の部品を置く。
    配色はSNOWMIKU2027公式サイトのパレットに準拠（姉妹プロジェクトのカレンダーと同じ色から始めたが、今はこのページだけで決める） */
 :root {
-  --col-ink: #4F458F;
-  --col-ink-primary: #DD67E2;
-  --col-paper: #FFFFFF;
-  --col-paper-muted: #F8F8F8;
-  --col-primary: #e9a1eb;
-  --col-primary-light: #F7BFFF;
-  --col-primary-dark: #873890;
-  --col-secondary: #9185DE;
-  --col-secondary-light: #BFB5FF;
-  --col-secondary-lighter: #f4f1ff;
-  --col-secondary-dark: #6E63B3;
-  --col-link: #D08100;
-  --col-link-light: #ffc567;
-  --col-link-lighter: #ffe7b8;
-  --col-gold-dark: #736B32;
-  --col-gold: #D9CA5E;
-  --col-fan: #C2354F;
-  --brand-gradient: linear-gradient(135deg, #9185de 0%, #e9a1eb 100%);
-  --glass-bg: rgb(244 241 255 / .9);
+  color-scheme: light dark;
+  --col-ink: light-dark(#4F458F, #eae6ff);
+  --col-ink-primary: light-dark(#DD67E2, #f29ef7);
+  --col-paper: light-dark(#FFFFFF, #1c1830);
+  --col-paper-muted: light-dark(#F8F8F8, #24203b);
+  --col-on-accent: #FFFFFF;
+  --col-border: light-dark(#f0eef7, #312b52);
+  --col-primary: light-dark(#e9a1eb, #df85e3);
+  --col-primary-light: light-dark(#F7BFFF, #5c2c66);
+  --col-primary-dark: light-dark(#873890, #f2a8f5);
+  --col-secondary: light-dark(#9185DE, #a99ef0);
+  --col-secondary-light: light-dark(#BFB5FF, #433b6e);
+  --col-secondary-lighter: light-dark(#f4f1ff, #120f21);
+  --col-secondary-dark: light-dark(#6E63B3, #bfb7f2);
+  --col-link: light-dark(#D08100, #f5b342);
+  --col-link-light: light-dark(#ffc567, #a66a0c);
+  --col-link-lighter: light-dark(#ffe7b8, #453010);
+  --col-gold-dark: light-dark(#736B32, #e5d87e);
+  --col-gold: light-dark(#D9CA5E, #c7b64a);
+  --col-fan: light-dark(#C2354F, #ff6b86);
+  --col-shadow: light-dark(rgb(79 69 143 / .12), rgb(4 2 14 / .45));
+  --col-shadow-sm: light-dark(rgb(79 69 143 / .08), rgb(4 2 14 / .35));
+  --col-shadow-md: light-dark(rgb(79 69 143 / .16), rgb(4 2 14 / .45));
+  --col-shadow-strong: light-dark(rgb(79 69 143 / .35), rgb(4 2 14 / .6));
+  --brand-gradient: linear-gradient(135deg, light-dark(#9185de, #6e60c4) 0%, light-dark(#e9a1eb, #c45bc9) 100%);
+  --glass-bg: light-dark(rgb(244 241 255 / .9), rgb(32 27 56 / .86));
   --glass-blur: blur(14px) saturate(1.8);
-  --glass-knob-bg: rgb(255 255 255 / .7);
-  --glass-knob-drag-bg: rgb(255 255 255 / .45);
+  --glass-knob-bg: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .14));
+  --glass-knob-drag-bg: light-dark(rgb(255 255 255 / .45), rgb(255 255 255 / .22));
   --glass-knob-blur: blur(6px) saturate(1.8);
+  --glass-rim: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
+  --glass-hi: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .18));
+  --glass-glider-hi: light-dark(rgb(255 255 255 / .95), rgb(255 255 255 / .24));
+  --tint-mix: 10%;
   --safe-b: env(safe-area-inset-bottom, 0px);
 
   /* 本文は端末のフォント（Webフォントは読み込みが重いので、見出し用の Dela Gothic One だけ） */
   --font-base: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "YuGothic", Meiryo, sans-serif;
   --font-display: "Dela Gothic One", var(--font-base);
+}
+:root[data-theme-mode="dark"] { color-scheme: dark; }
+:root[data-theme-mode="light"] { color-scheme: light; }
+:root[data-theme="dark"] { --tint-mix: 18%; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --tint-mix: 18%; }
 }
 /* 全画面PWA（Android）では下のジェスチャーバーが重なるのに env(safe-area-inset-bottom) が 0 になるため、カレンダーと同じ最低16pxを確保する */
 @media (display-mode: fullscreen) {
@@ -39,7 +56,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; } /* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; background-color: var(--col-paper); } /* iPhoneで端を越えて引っ張れる（ゴム紐のような）挙動を止める。背景色は iOS Safari のステータスバー色サンプリング安定化のため不透明にする */
 html { touch-action: pan-x pan-y; } /* 二本指・ダブルタップでページ全体が拡大されないように（iPhoneで拡大のあと「繰り返しエラー」になることがある） */
 /* ページ全体のスクロールバーは、画面の幅によらず出さない（ホイール・タッチ・キーではスクロールできる） */
 html { scrollbar-width: none; }
@@ -89,18 +106,19 @@ button { font: inherit; color: inherit; }
   --embed-nav-h: calc(var(--glass-h) + var(--glass-gap) * 2 + var(--safe-b)); /* カレンダーの下のバー（--nav-h）と同じ式 */
   /* 状態の色：平常は落ち着いた紫、遅れは橙、運休は赤、不明は灰 */
   --st-normal: var(--col-secondary-dark);
-  --st-normal-bg: var(--col-secondary-lighter);
-  --st-delay: #8f5900;
+  --st-normal-bg: light-dark(#f4f1ff, #2b254a);
+  --st-delay: light-dark(#8f5900, #ffcb6b);
   --st-delay-bg: var(--col-link-lighter);
   --st-suspended: #fff;
-  --st-suspended-bg: var(--col-fan);
-  --st-unknown: #555;
-  --st-unknown-bg: #e6e6e6;
-  /* 状態の印（SVG）の色：○ 緑・△ 濃い黄色・× 赤・− 灰。路線図の線の上では白い丸の上に描く（タイルは丸なし） */
-  --mark-normal: #2e9e44;
-  --mark-delay: #d29b00;
+  --st-suspended-bg: light-dark(#C2354F, #c9324e);
+  --st-suspended-text: light-dark(#C2354F, #ff7a93);
+  --st-unknown: light-dark(#555, #b8b5c8);
+  --st-unknown-bg: light-dark(#e6e6e6, #322d4a);
+  /* 状態の印（SVG）の色：○ 緑・△ 濃い黄色・× 赤・− 灰。路線図の線の上では丸い背景の上に描く（タイルは丸なし） */
+  --mark-normal: light-dark(#2e9e44, #4cd166);
+  --mark-delay: light-dark(#d29b00, #f5be2c);
   --mark-suspended: var(--col-fan);
-  --mark-off: #888;
+  --mark-off: light-dark(#888, #9c98b0);
 
   /* 各社のコーポレートカラー・ラインカラー（各社公式サイトの CSS で使われている色）。
      文字色にはコントラストが足りないものがあるので、帯・枠線・印にだけ使う */
@@ -139,7 +157,7 @@ button { font: inherit; color: inherit; }
   --air-apj: #e65080;  /* Peach ピンク */
   --air-jjp: #ff5115;  /* ジェットスター オレンジ */
   --air-sjo: #008856;  /* 春秋航空日本 緑 */
-  --air-other: #c8c8c8;
+  --air-other: light-dark(#c8c8c8, #68647d);
 }
 
 .dl { padding: 16px 16px 0; }
@@ -214,9 +232,9 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / .55),
-    inset 0 1px 1px rgb(255 255 255 / .8),
-    0 2px 8px rgb(79 69 143 / .16);
+    inset 0 0 0 1px var(--glass-rim),
+    inset 0 1px 1px var(--glass-hi),
+    0 2px 8px var(--col-shadow-md);
   pointer-events: auto;
   touch-action: none;
   user-select: none;
@@ -233,9 +251,9 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: var(--glass-knob-blur);
   backdrop-filter: var(--glass-knob-blur);
   box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / .95),
-    inset 0 -1px 2px rgb(79 69 143 / .08),
-    0 2px 10px rgb(79 69 143 / .16);
+    inset 0 1px 1px var(--glass-glider-hi),
+    inset 0 -1px 2px var(--col-shadow-sm),
+    0 2px 10px var(--col-shadow-md);
   transform: translateX(calc(var(--i, 0) * 100%));
   transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), scale .25s cubic-bezier(.3, 1.35, .5, 1), background-color .2s;
 }
@@ -280,9 +298,9 @@ button { font: inherit; color: inherit; }
   border-radius: var(--glass-radius);
   font-weight: 900;
   font-size: .78rem;
-  color: var(--col-paper);
+  color: var(--col-on-accent);
   background: var(--brand-gradient);
-  box-shadow: 0 6px 18px rgb(79 69 143 / .35);
+  box-shadow: 0 6px 18px var(--col-shadow-strong);
   cursor: pointer;
   pointer-events: auto;
   white-space: nowrap;
@@ -342,7 +360,7 @@ button { font: inherit; color: inherit; }
     scrollbar-width: none; /* スクロールバーは出さない（スクロールはできる） */
     border-radius: 16px;
     background: var(--col-paper);
-    box-shadow: 0 4px 16px rgb(79 69 143 / .08);
+    box-shadow: 0 4px 16px var(--col-shadow-sm);
   }
   .dl-head {
     position: sticky;
@@ -350,7 +368,7 @@ button { font: inherit; color: inherit; }
     z-index: 2;
     margin: 0;
     padding: 12px 16px 10px;
-    border-bottom: 1px solid var(--col-paper-muted);
+    border-bottom: 1px solid var(--col-border);
     background: var(--col-paper);
   }
   .dl-board .dl-banner { margin: 10px 16px 0; }
@@ -413,13 +431,13 @@ button { font: inherit; color: inherit; }
   margin: 0 0 12px;
   padding: 10px 14px;
   border-radius: 12px;
-  background: var(--col-link-lighter);
+  background: var(--st-delay-bg);
   border-left: 4px solid var(--col-link);
   font-size: .85rem;
 }
 .dl-banner__btn { display: block; margin-top: 8px; }
 .dl-banner--sample {
-  background: var(--col-secondary-lighter);
+  background: var(--st-normal-bg);
   border-left-color: var(--col-secondary);
 }
 
@@ -485,7 +503,7 @@ button { font: inherit; color: inherit; }
 
 /* 線1本。縦の線は、線・印・縦書きの名前の順に横へ並べる */
 .dl-track {
-  --line: #999;
+  --line: light-dark(#999, #777);
   position: relative;
   display: flex;
   width: var(--pitch);
@@ -511,7 +529,7 @@ button { font: inherit; color: inherit; }
   border-radius: 50%;
   font-size: .7rem;
   background: var(--col-paper);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / .12), rgb(255 255 255 / .2));
 }
 .dl-track__label {
   writing-mode: vertical-rl;
@@ -531,7 +549,7 @@ button { font: inherit; color: inherit; }
 .is-delay { --dash: var(--line); --dash-on: 10px; --dash-step: 16px; }
 .is-suspended { --dash: var(--st-suspended-bg); --dash-on: 6px; --dash-step: 12px; }
 .is-offhours,
-.is-unknown { --dash: #bbb; --dash-on: 3px; --dash-step: 7px; }
+.is-unknown { --dash: light-dark(#bbb, #6b6685); --dash-on: 3px; --dash-step: 7px; }
 /* 路線図の破線の形（角丸の1区切り）。マスクの絵は1区切りの高さ（--dash-step）と長さ（--dash-on）に合わせて書いてある。変えたら両方直す */
 .is-delay { --dash-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Crect width='24' height='10' rx='5'/%3E%3C/svg%3E"); }
 .is-suspended { --dash-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Crect width='24' height='6' rx='3'/%3E%3C/svg%3E"); }
@@ -552,7 +570,7 @@ button { font: inherit; color: inherit; }
 .dl-track--snf { --line: var(--brand-snf); }
 .dl-track--taiheiyo { --line: var(--brand-taiheiyo); }
 /* 運行情報のない線（苫小牧駅〜苫小牧港のバス・タクシー）：細い灰色の線 */
-.is-plain .dl-track__line { width: 4px; margin-left: 5px; background: #bbb; }
+.is-plain .dl-track__line { width: 4px; margin-left: 5px; background: light-dark(#bbb, #6b6685); }
 
 /* 路線図の中の線（札幌の地下鉄の横の短い線は上のまま）：帯・印・名前を1つのマスに重ね、帯の中に印と縦書きの名前を入れる。
    名前の部分は会社の色で塗りつぶして白い字にし、帯の文字のない部分で状態の模様（破線など）を見せる */
@@ -633,7 +651,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
 /* ---------- 飛行機が止まったら？ ---------- */
 .dl-plan__lead { margin: 0 0 8px; font-size: .8rem; }
 .dl-plan__form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; }
-.dl-plan__form input { padding: 4px 8px; border: 1px solid var(--col-secondary-light); border-radius: 8px; font: inherit; }
+.dl-plan__form input { padding: 4px 8px; border: 1px solid var(--col-secondary-light); border-radius: 8px; background: var(--col-paper); color: var(--col-ink); font: inherit; }
 /* 今いる場所（木の根）を選ぶボタン。選んだものはタブと同じくグラデーション */
 .dl-plan__from { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 .dl-plan__origin {
@@ -716,7 +734,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
   border-color: color-mix(in srgb, var(--line) 35%, var(--col-paper));
   background:
     linear-gradient(var(--line), var(--line)) left / 5px 100% no-repeat,
-    color-mix(in srgb, var(--line) 10%, var(--col-paper));
+    color-mix(in srgb, var(--line) var(--tint-mix), var(--col-paper));
 }
 .dl-tree__line { flex-basis: 100%; font-size: .78rem; }
 .dl-tree__line strong { font-weight: 700; }
@@ -731,10 +749,10 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
 /* シルバーフェリーのカードの「便ごとの状況」も同じ色にする（行が細いので帯も細め）。航空会社の行と同じく角丸・すき間なし */
 .dl-sailings li.dl-ship {
   padding: 4px 8px 4px 11px;
-  border-bottom: 1px solid var(--col-paper-muted);
+  border-bottom: 1px solid var(--col-border);
   background:
     linear-gradient(var(--line), var(--line)) left / 4px 100% no-repeat,
-    color-mix(in srgb, var(--line) 10%, var(--col-paper));
+    color-mix(in srgb, var(--line) var(--tint-mix), var(--col-paper));
 }
 .dl-ship--princess { --line: var(--ship-princess); }
 .dl-ship--tiara { --line: var(--ship-tiara); }
@@ -750,7 +768,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
   padding: 14px 16px 16px;
   border-radius: 16px;
   background: var(--col-paper);
-  box-shadow: 0 4px 16px rgb(79 69 143 / .12);
+  box-shadow: 0 4px 16px var(--col-shadow);
 }
 /* 会社ごとの色はカード上部の帯で示す */
 .dl-card--jr { --brand: var(--brand-jr); }
@@ -835,7 +853,7 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
 }
 .dl-tile__label { font-size: .68rem; font-weight: 700; }
 .dl-tile.is-delay .dl-tile__label { color: var(--st-delay); }
-.dl-tile.is-suspended .dl-tile__label { color: var(--st-suspended-bg); }
+.dl-tile.is-suspended .dl-tile__label { color: var(--st-suspended-text); }
 a.dl-tile:hover .dl-tile__name { text-decoration: underline; }
 /* タイルの下の明細（高速道路の規制の区間、中央バスの系統） */
 .dl-tiles + .dl-subitems { margin-top: 8px; }
@@ -866,7 +884,7 @@ button.dl-tile:hover .dl-tile__name { text-decoration: underline; }
 /* 便の一覧（空港）の表 */
 .dl-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .dl-table th,
-.dl-table td { padding: 8px 4px; border-bottom: 1px solid var(--col-paper-muted); text-align: left; }
+.dl-table td { padding: 8px 4px; border-bottom: 1px solid var(--col-border); text-align: left; }
 .dl-table thead th { font-size: .72rem; opacity: .75; }
 .dl-table tbody th { font-weight: 700; }
 .dl-table tbody th a { color: inherit; }
@@ -880,7 +898,7 @@ button.dl-tile:hover .dl-tile__name { text-decoration: underline; }
   align-items: center;
   gap: 4px 10px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--col-paper-muted);
+  border-bottom: 1px solid var(--col-border);
   font-size: .85rem;
 }
 .dl-row__name { flex: 1 1 auto; min-width: 8em; font-weight: 700; }
@@ -950,7 +968,7 @@ button.dl-tile:hover .dl-tile__name { text-decoration: underline; }
 .dl-air--SJO { --line: var(--air-sjo); }
 li.dl-airrow,
 tr.dl-airrow > td {
-  background: color-mix(in srgb, var(--line) 9%, var(--col-paper));
+  background: color-mix(in srgb, var(--line) var(--tint-mix), var(--col-paper));
 }
 /* 系列の行の左端の帯は背景の重ね塗りで描く（border では2色に分けられないため） */
 li.dl-airrow {
@@ -958,7 +976,7 @@ li.dl-airrow {
   padding-right: 8px;
   background:
     linear-gradient(var(--line) 50%, var(--line2, var(--line)) 50%) left / 5px 100% no-repeat,
-    color-mix(in srgb, var(--line) 9%, var(--col-paper));
+    color-mix(in srgb, var(--line) var(--tint-mix), var(--col-paper));
 }
 /* 便の一覧の社名の列：帯を広げて中に社名を入れる */
 tr.dl-airrow > td.dl-airname {
@@ -1052,6 +1070,6 @@ tr.dl-air--FDA > td.dl-airname {
     margin: 0 0 10px;
     padding: 14px 12px;
     border-radius: 0;
-    box-shadow: 0 2px 8px rgb(79 69 143 / .1);
+    box-shadow: 0 2px 8px var(--col-shadow);
   }
 }

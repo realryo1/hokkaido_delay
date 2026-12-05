@@ -262,9 +262,12 @@
 - **タブのキーボード操作（`tabs.js`）**：
   - `HTMLElement.prototype`に`focusGroup`が存在すればネイティブの`focusgroup="tablist nomemory"`に委譲し、未対応ブラウザのみ`keydown`（`ArrowLeft`/`ArrowRight`/`Home`/`End`）とroving `tabIndex`で補完する。
   - 画面切替タブはフォーカス移動で即時切替、出発地タブ（`localStorage`書き込みを伴う）は`Enter`/`Space`で確定する。
+- **ダークモード対応（`index.html`・`delay.css`）**：
+  - `<meta name="color-scheme" content="light dark">`と`:root`の`color-scheme: light dark`およびCSS`light-dark()`により、OSの`prefers-color-scheme`に自動追従する（ダーク時は深い紺紫基調）。
+  - `index.html`の先頭インラインスクリプトで`html[data-theme]`・`html[data-theme-mode]`・`<meta name="color-scheme">`・`<meta name="theme-color">`（ライト`#ffffff`／ダーク`#1c1830`、iOS Safariの再描画対策で要素ごと差し替え）を初期描画前に同期し、`matchMedia("(prefers-color-scheme: dark)")`の`change`・`visibilitychange`・`pageshow`にも追従する。
 - **iframe埋め込み（`?embed`）**：
   - `index.html`のインラインスクリプトでURLに`embed`パラメータがあれば`<html>`に`.is-embed`を付与（カレンダーへの戻りリンクを非表示）。
-  - 親ウィンドウからの`postMessage`（`{ sm27: "embed", navH: number }`）を受信し、CSS変数`--embed-nav-h`へ反映して下部タブバーの沈み込みを防ぐ。
+  - 親ウィンドウからの`postMessage`（`{ sm27: "embed", navH: number, theme?: "system" | "light" | "dark" }`）を受信し、CSS変数`--embed-nav-h`（下部タブバーの沈み込み防止）およびテーマ設定（Safariでiframe内の`prefers-color-scheme`が親に従わない仕様への対策）を同期する。
   - 送信元検証は`ev.source === parent`かつ`ev.origin`が`https://realryo1.github.io`・`__APP_ORIGIN__`（デプロイ時に`https://sm27app.realryo1.jp`へ置換）・ローカルオリジンのいずれか。
 - **末尾スラッシュ強制**：`index.html`先頭で`/\/[^/.]+$/.test(location.pathname)`に該当するパスは末尾`/`付きへ`location.replace`する（相対パス破綻防止）。
 

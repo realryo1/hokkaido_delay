@@ -3,7 +3,7 @@
 `tienResearch.md`（調査資料）をもとに作っている運行情報機能の、実際の実装と進捗。
 SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ページとして作り始め、2026-10-27に姉妹プロジェクトとして別リポジトリ（`realryo1/hokkaido_delay`）に分けた。`website/`（表示）と`worker/`（収集）に分けて作っている。
 
-最終更新：2026-12-05
+最終更新：2026-12-06
 
 ## 全体の構成
 
@@ -297,6 +297,7 @@ SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ペー
 - [x] 新日本海フェリー（`worker/src/sources/snf.js`）のお知らせ詳細ページ取得（最大3件）を直列`await`から`Promise.all`による並列取得へ変更（2026-12-03）。最悪ケースの待機時間を32秒（4×8秒）から16秒（2×8秒）へ短縮。モック`fetch`で3件同時取得・部分失敗時の継続・4件目以降の未読維持を検証済み
 - [x] JR北海道（`worker/src/sources/jr.js`・`website/js/cards.js`）で主要3駅（札幌`091`・新千歳空港`246`・小樽`076`）のリアルタイム時刻表JSON（`json/timetable/now/{駅キー}_now.json`）を併用し、30分未満の遅れ・運休を補足表示するようにした（2026-12-03）。`area_01.json`と3駅を並列・条件付きGETで取得し、直通列車は`cbango`で重複排除して線区ごとの`live`（`delayed`：走行中・発車前の5分以上の遅れ本数、`max_delay`：最大遅れ分数、`cancelled`：当日の運休・部分運休本数）を集計。駅側が失敗しても`area_01.json`のみで継続する。線区の信号色（`normal`/`delay`/`offhours`）は公式`area_01.json`（30分以上）のまま変えず、JRカードは初期表示を横並びタイル4枚とし、5分以上の遅れ・運休がある線区はタイルを押して線区ごとに個別開閉し、開いた線区だけ閉じたタイルと同じ高さのまま必要な幅だけ横に伸びて補足と公式リンクを表示するようにした（`.dl-tiles`／`.dl-jr-item.is-open`）。モック`fetch`と`renderCards`で検証済み
 - [x] 縦・横に余裕のあるスマホ（幅390〜640px・高さ640px以上、iPhone 16やPixelなど。SEの375×667は従来のまま）で、下部切り替えバー（`.dl-tabs`）と上に戻るボタン（`.dl-top`）の高さ（`--glass-h: 64px`）・角丸（`--glass-radius: 22px`）をカレンダー側の下部バーと数値をそろえて押しやすくした（2026-12-05、`website/delay.css`）
+- [x] ダークモード対応（2026-12-06、`website/index.html`・`website/delay.css`）。`<meta name="color-scheme" content="light dark">`と`:root`の`color-scheme: light dark`および`light-dark()`で深い紺紫基調のダーク配色に対応し、OSの`prefers-color-scheme`に自動追従する（`<meta name="theme-color">`もiOS Safari向けに要素差し替えで同期）。親枠（カレンダー）からiframeで開いたときは`postMessage`（`{ sm27: "embed", navH, theme }`）で親のテーマ設定も同期できる（Safariでiframe内の`prefers-color-scheme`が親に従わない仕様への対策）
 - [ ] 気象・防災の枠（津波注意報・警報など。気象庁の情報を使う）
 - [ ] 市電（メンテナンス明け）
 
