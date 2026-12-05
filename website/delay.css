@@ -336,6 +336,8 @@ button { font: inherit; color: inherit; }
   initial-value: 0px;
 }
 @media (min-width: 641px) {
+  /* 上の隙間。ステータスバーがあるときはそのすぐ下に付ける。カレンダーの枠の中では、親が画面の上端から iframe を出し、この値を送ってくる（index.html の --embed-pad-t） */
+  :root { --pad-t: var(--embed-pad-t, max(var(--gap), env(safe-area-inset-top, 0px))); }
   .dl {
     display: grid;
     /* 持ち手の列の幅は --gap。持ち手の中心は、広がってもパネルの幅の割合（--board-w）の位置 + --gap の半分のまま */
@@ -356,10 +358,10 @@ button { font: inherit; color: inherit; }
   .dl-board {
     grid-row: 1 / span 2;
     position: sticky;
-    top: var(--gap);
-    height: calc(100dvh - var(--gap) * 2);
+    top: var(--pad-t);
+    height: calc(100dvh - var(--pad-t) - var(--gap));
     /* 上下・左の隙間（右の隙間は持ち手の列）。高さと上下の隙間を足すと画面の高さちょうどなので、ページ全体はスクロールしない */
-    margin: var(--gap) 0 var(--gap) var(--gap);
+    margin: var(--pad-t) 0 var(--gap) var(--gap);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none; /* スクロールバーは出さない（スクロールはできる） */
@@ -389,12 +391,12 @@ button { font: inherit; color: inherit; }
   .dl-split {
     grid-row: 1 / span 2;
     position: sticky;
-    top: var(--gap);
+    top: var(--pad-t);
     display: flex;
     align-items: center;
     justify-content: center;
-    height: calc(100dvh - var(--gap) * 2);
-    margin: var(--gap) 0; /* .dl-board と同じ */
+    height: calc(100dvh - var(--pad-t) - var(--gap));
+    margin: var(--pad-t) 0 var(--gap); /* .dl-board と同じ */
     cursor: col-resize;
     touch-action: pan-y; /* 横に動かすのはこちらで受け、縦のスワイプはブラウザに任せる */
     outline: none;
@@ -422,12 +424,13 @@ button { font: inherit; color: inherit; }
     grid-row: 1 / span 2;
     margin-left: -16px;
     padding-left: 16px;
-    height: 100dvh;
+    height: 100dvh; /* 画面の上下の端まで（スクロールした内容が左のパネルの上下の端で切れず、画面の端まで流れる） */
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+    scroll-padding-top: var(--pad-t);
   }
-  .dl-side { padding: var(--gap) var(--gap) 0 0; }
+  .dl-side { padding: var(--pad-t) var(--gap) 0 0; }
   .site-footer.dl-foot { max-width: none; margin: 0; padding-right: calc(var(--gap) + 16px); }
 }
 

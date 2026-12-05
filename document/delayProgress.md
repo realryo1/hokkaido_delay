@@ -299,6 +299,7 @@ SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ペー
 - [x] 縦・横に余裕のあるスマホ（幅390〜640px・高さ640px以上、iPhone 16やPixelなど。SEの375×667は従来のまま）で、下部切り替えバー（`.dl-tabs`）と上に戻るボタン（`.dl-top`）の高さ（`--glass-h: 64px`）・角丸（`--glass-radius: 22px`）をカレンダー側の下部バーと数値をそろえて押しやすくした（2026-12-05、`website/delay.css`）
 - [x] ダークモード対応（2026-12-06、`website/index.html`・`website/delay.css`）。`<meta name="color-scheme" content="light dark">`と`:root`の`color-scheme: light dark`および`light-dark()`で深い紺紫基調のダーク配色に対応し、OSの`prefers-color-scheme`に自動追従する（`<meta name="theme-color">`もiOS Safari向けに要素差し替えで同期）。親枠（カレンダー）からiframeで開いたときは`postMessage`（`{ sm27: "embed", navH, theme }`）で親のテーマ設定も同期できる（Safariでiframe内の`prefers-color-scheme`が親に従わない仕様への対策）
 - [x] 背景のぼかしが消えていたのを直し、カレンダーの枠の中ではサイドバーの裏の背景とつながるようにした（2026-12-06、`website/delay.css`・`website/index.html`）。地の色を`html`に移して`body`を透明にし、親から受け取るiframeのずれ（`frame`）だけぼかしの層を外へ広げる
+- [x] 2カラムの右の列のスクロールを、上下で切らずに画面の端まで出すようにした（2026-12-06、`website/delay.css`・`website/index.html`）。上の隙間は`--pad-t`にまとめ、カレンダーの枠からは`padT`で受け取る
 - [x] スマホ単独表示の下部切り替えバー（`.dl-tabbar`）がiPhone等で上がりすぎていた件：下余白を`--glass-gap + --safe-b`（iPhoneで44px）から`--nav-b: max(var(--glass-gap), calc(var(--safe-b) - 10px))`（iPhoneで24px）に変更し、`--tabbar-h`・`--embed-nav-h`の初期値もカレンダー側と同じ式にそろえた（2026-12-06、`website/delay.css`）
 - [ ] 気象・防災の枠（津波注意報・警報など。気象庁の情報を使う）
 - [ ] 市電（メンテナンス明け）

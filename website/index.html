@@ -52,6 +52,8 @@
           if (typeof ev.data.navH === "number") {
             document.documentElement.style.setProperty("--embed-nav-h", `${Math.max(0, ev.data.navH)}px`);
           }
+          // 2カラムの上の隙間（親の縦バー・カレンダーの上端。delay.css の --pad-t）
+          if (typeof ev.data.padT === "number") document.documentElement.style.setProperty("--embed-pad-t", `${Math.max(0, ev.data.padT)}px`);
           // 枠の中での iframe のずれ（delay.css の body::before のぼかしを枠の背景にそろえる）
           for (const k of ["t", "r", "l"]) {
             const v = ev.data.frame?.[k];
