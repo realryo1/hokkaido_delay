@@ -659,7 +659,30 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
 /* ---------- 飛行機が止まったら？ ---------- */
 .dl-plan__lead { margin: 0 0 8px; font-size: .8rem; }
 .dl-plan__form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; }
-.dl-plan__form input { padding: 4px 8px; border: 1px solid var(--col-secondary-light); border-radius: 8px; background: var(--col-paper); color: var(--col-ink); font: inherit; }
+.dl-plan__form + .dl-plan__form { margin-top: 8px; }
+.dl-plan__form :is(input, select) { padding: 4px 8px; border: 1px solid var(--col-secondary-light); border-radius: 8px; background: var(--col-paper); color: var(--col-ink); font: inherit; }
+.dl-plan__form select { min-width: 0; max-width: 100%; }
+/* AIに聞く（js/ask.js）。ChatGPT・Claude はグラデーション、コピーは枠だけ */
+.dl-ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.dl-ask__btn {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--brand-gradient);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.dl-ask__btn[data-ask="copy"] { border-color: var(--col-secondary-light); background: var(--col-paper); color: var(--col-ink); }
+.dl-ask__btn[data-ask="copy"]:hover { background: var(--col-secondary-lighter); }
+.dl-ask__msg { flex-basis: 100%; margin: 0; font-size: .78rem; }
+.dl-ask__msg:empty { display: none; }
+.dl-ask__text { flex-basis: 100%; font-size: .72rem; }
+.dl-ask__text summary { cursor: pointer; font-weight: 700; }
+.dl-ask__text pre { margin: 6px 0 0; padding: 8px; max-height: 16em; overflow: auto; border-radius: 8px; background: var(--col-paper-muted); white-space: pre-wrap; font: inherit; user-select: text; }
 /* 今いる場所（木の根）を選ぶボタン。選んだものはタブと同じくグラデーション */
 .dl-plan__from { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 .dl-plan__origin {

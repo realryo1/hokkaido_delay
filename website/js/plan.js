@@ -1,8 +1,10 @@
 // 飛行機が止まったら？：フェリーで本州へ渡る経路の案内（札幌・新千歳・小樽にいる場合に分ける）
 // 時刻表と所要時間は公式の案内（index.html の出典）から手で写したもの。事業者サイトへは取りに行かない。
 // 運行情報（main.js が取得した JSON）が届いたら、フェリー・バスの今の状況を重ねる。
+// 「AIに聞く」（ask.js）には、今いる場所・出る時刻・時刻表を質問文の材料として渡す。
 import { esc, md, badge, scrollBehavior } from "./util.js";
 import { initTablist, selectTab } from "./tabs.js";
+import { initAsk } from "./ask.js";
 
 // 時刻表と計算・描画を用意し、運行情報を重ねる関数を返す（main.js が JSON を取得するたびに呼ぶ）
 export function initPlan() {
@@ -111,27 +113,31 @@ export function initPlan() {
 
   // シルバーフェリーの便の今の状況。お知らせから読んだ便ごとの状況があればそれを、なければトップの状態を使う
   // 正規表現で読んだ便（確かな情報）を優先し、なければ LLM が読んだ便
-  function silverBadge(s) {
-    if (!silver) return "";
-    if (!silver.ok) return badge("unknown", "状況を取得できず");
+  // 状況は { status, label }（まだ届いていなければ null）。バッジと「AIに聞く」の質問文の両方で使う
+  function silverState(s) {
+    if (!silver) return null;
+    if (!silver.ok) return { status: "unknown", label: "状況を取得できず" };
     const same = (silver.sailings || []).filter((x) => x.date === s.date && x.from === "苫小牧" && x.time === s.time);
     const hit = same.find((x) => x.source !== "llm") || same[0];
-    if (hit) return badge(hit.status, hit.label);
-    if (silver.status === "normal") return badge("normal", "通常運航");
-    return badge("delay", "欠航・遅延あり（公式で確認）");
+    if (hit) return { status: hit.status, label: hit.label };
+    if (silver.status === "normal") return { status: "normal", label: "通常運航" };
+    return { status: "delay", label: "欠航・遅延あり（公式で確認）" };
   }
   // 新日本海フェリーの小樽発の便の今の状況。お知らせから読んだ便にあればそれを、なければお知らせの有無を使う
   // 正規表現で読んだ便（確かな情報）を優先し、なければ LLM が読んだ便（出発港変更・正規表現で読めない書き方の欠航など）
-  function snfBadge(s) {
-    if (!snf) return "";
-    if (!snf.ok) return badge("unknown", "状況を取得できず");
+  function snfState(s) {
+    if (!snf) return null;
+    if (!snf.ok) return { status: "unknown", label: "状況を取得できず" };
     const same = (snf.notices || [])
       .flatMap((n) => n.sailings || [])
       .filter((x) => x.date === s.date && x.from === "小樽" && x.time === s.time);
     const hit = same.find((x) => x.source !== "llm") || same[0];
-    if (hit) return badge(hit.status, hit.label);
-    return snf.status === "normal" ? badge("normal", "お知らせなし") : badge("delay", "運航のお知らせあり（公式で確認）");
+    if (hit) return { status: hit.status, label: hit.label };
+    return snf.status === "normal" ? { status: "normal", label: "お知らせなし" } : { status: "delay", label: "運航のお知らせあり（公式で確認）" };
   }
+  const toBadge = (st) => (st ? badge(st.status, st.label) : "");
+  const silverBadge = (s) => toBadge(silverState(s));
+  const snfBadge = (s) => toBadge(snfState(s));
   // 高速とまこまい号の運休の有無（中央バスの RSS。どの便かまでは見ない）
   function busBadge() {
     if (!tomakomai) return "";
@@ -298,6 +304,38 @@ export function initPlan() {
 
   const PORTS = { sapporo, chitose, otaru };
 
+  // ---------- 「AIに聞く」の質問文の材料（js/ask.js） ----------
+  // フェリーは今いる場所によらず、両方の港の直近の便を渡す（行き方と合わせて AI が比べる）。状況は平常でないときだけ書く
+  const askState = (st) => (st && st.status !== "normal" ? `【${st.label}】` : "");
+  function askFerries(base, today) {
+    const silverList = upcoming(SILVER, base, today).map(
+      (s) => `${md(s.date)} ${s.time}発（八戸港 ${md(addDays(s.date, s.nextDay ? 1 : 0))} ${s.arrive}着）${askState(silverState(s))}`
+    );
+    const snfList = upcoming(SNF, base, today).map(
+      (s) => `${md(s.date)} ${s.time}発 ${s.to}行き（${md(addDays(s.date, 1))} ${s.arrive}着）${askState(snfState(s))}`
+    );
+    return [
+      `シルバーフェリー 苫小牧西港（東港ではない）発 八戸行き：${silverList.join("、")}。乗船開始は出港の約1時間前`,
+      `新日本海フェリー 小樽港発：${snfList.join("、")}。出港の60分前までにターミナルへ`,
+    ];
+  }
+  const ASK_ACCESS = [
+    `札幌駅前→苫小牧西港フェリーターミナル：高速とまこまい号（フェリーターミナル行き）約1時間51分。札幌駅前発 ${BUSES.map((b) => b.sapporo).join("・")}`,
+    `新千歳空港→苫小牧西港：JR（南千歳で乗り継ぎ）約${JR_MIN}分で苫小牧駅、タクシー約${TAXI_MIN}分`,
+    `小樽駅→小樽港フェリーターミナル：タクシー約${OTARU_TAXI}分、連絡バス約30分`,
+  ];
+  const ask = initAsk(() => {
+    const now = jstNow();
+    const leave = userEditedTime && $time.value ? $time.value : null;
+    return {
+      now: { ...now, ms: fixedNow ?? Date.now() },
+      place: PLACE[from],
+      leave,
+      ferries: askFerries(leave ? toMin(leave) : now.min, now.date),
+      access: ASK_ACCESS,
+    };
+  });
+
   // ---------- 今いる場所（この端末に覚える） ----------
   const KEY = "hokkaido-delay-plan-from";
   let from = "sapporo";
@@ -327,6 +365,7 @@ export function initPlan() {
       `<div class="dl-tree__box dl-tree__box--from"><span class="dl-tree__name">${esc(PLACE[from])}</span><span class="dl-tree__sub">${esc(fmt(base))}に出る</span></div>`,
       PORTS[from](base, now.date)
     )}</ul>`;
+    ask.refresh();
   }
 
   for (const $o of $origins) $o.addEventListener("click", () => choose($o.dataset.plan));
@@ -361,5 +400,6 @@ export function initPlan() {
     const g = sv.chuobus?.groups?.find((x) => x.id === "tomakomai");
     tomakomai = sv.chuobus ? { ok: sv.chuobus.ok && !!g, status: g?.status } : null;
     render();
+    ask.setData(data);
   };
 }

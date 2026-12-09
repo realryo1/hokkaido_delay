@@ -239,8 +239,11 @@ function renderMap(groups) {
   return `<div class="dl-map" style="--n: ${n}">${cells.join("")}</div>`;
 }
 
+// 行き先ごとの手段の状態（「AIに聞く」の質問文でも使う。js/ask.js）
+export const judgeAll = (services) => SUMMARY.map((dest) => judge(dest, services));
+
 export function renderSummary(services) {
-  const groups = Object.fromEntries(SUMMARY.map((dest) => [dest.id, judge(dest, services)]));
+  const groups = Object.fromEntries(judgeAll(services).map((g) => [g.id, g]));
   return `<section class="dl-card dl-summary" id="dl-summary">
       <h2 class="dl-card__title">行き先ごとのまとめ（路線タップで詳細）</h2>
       ${renderMap(groups)}

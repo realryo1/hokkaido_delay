@@ -37,6 +37,12 @@ function classify(dir, a) {
   return "normal";
 }
 
+// 日付（"2027-02-06" / "20270206" / "2027/02/06"）→ "2027-02-06"。読めなければ null
+function ymd(s) {
+  const d = String(s ?? "").replace(/\D/g, "");
+  return d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : null;
+}
+
 // 定刻と変更時刻の差（分）。日付をまたぐ場合も考慮する
 function delayMin(f) {
   if (!f.ET_AT || !f.ST) return null;
@@ -75,6 +81,8 @@ export async function fetchAirport({ cache = null } = {}) {
         dir: dir === "D" ? "departure" : "arrival",
         group,
         flight: op.Flight,
+        // 定刻の日付（"2027-02-06"）。日付が変わってもしばらく前日の一覧が出るので、「今日の便」と取り違えないよう渡す
+        date: ymd(f.SYMD),
         airline: op.AirlineName,
         place: op.AreaName,
         scheduled: f.ST,

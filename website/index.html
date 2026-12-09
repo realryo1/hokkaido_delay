@@ -117,11 +117,16 @@
       <!-- 1分ごとの描き直しで入力が消えないよう、#sections の外に置く（中身は plan.js） -->
       <section class="dl-card dl-plan" id="dl-plan">
         <h2 class="dl-card__title">飛行機が止まったら？</h2>
-        <p class="dl-plan__lead">フェリーで本州へ渡る方法です。今いる場所を選ぶと、港・便・着く港へ枝分かれして表示します。</p>
+        <p class="dl-plan__lead">今の運行状況をAIに渡して、帰り方を相談できます。下の図はフェリーで本州へ渡る方法です。</p>
         <div class="dl-plan__form">
           <label for="plan-time">出る時刻</label>
           <input type="time" id="plan-time" step="300">
           <button type="button" class="dl-head__reload" id="plan-now">今から</button>
+        </div>
+        <!-- 新千歳・丘珠の出発便のうち欠航・遅れ・引き返し等の便（js/ask.js が取得のたびに作り直す）。翌日には意味がないので端末に覚えない -->
+        <div class="dl-plan__form">
+          <label for="plan-flight">乗る予定だった便</label>
+          <select id="plan-flight"><option value="">一覧にない</option></select>
         </div>
 
         <!-- 今いる場所（木の根）。選んだ場所から伸びる枝を #plan-tree に描く（plan.js） -->
@@ -131,6 +136,17 @@
           <button type="button" class="dl-plan__origin" role="tab" id="plan-from-chitose" data-plan="chitose">新千歳空港</button>
           <button type="button" class="dl-plan__origin" role="tab" id="plan-from-otaru" data-plan="otaru">小樽・小樽築港・ウイングベイ</button>
         </div>
+        <!-- AIに聞く（js/ask.js）。ChatGPT・Claude は質問文を URL に載せて入力欄に入れる（送信はしない）。ほかの AI はコピーして貼る -->
+        <div class="dl-ask" id="plan-ask">
+          <a class="dl-ask__btn" data-ask="chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPTに聞く</a>
+          <a class="dl-ask__btn" data-ask="claude" href="https://claude.ai/new" target="_blank" rel="noopener">Claudeに聞く</a>
+          <button type="button" class="dl-ask__btn" data-ask="copy">質問文をコピー</button>
+          <p class="dl-ask__msg" id="plan-ask-msg" role="status"></p>
+          <details class="dl-ask__text">
+            <summary>質問文</summary>
+            <pre id="plan-ask-text"></pre>
+          </details>
+        </div>
         <div class="dl-tree" id="plan-tree" role="tabpanel"></div>
 
         <details class="dl-plan__notes">
@@ -138,6 +154,7 @@
           <p><b>新千歳空港から</b>：JR 約30分＋列車の待ち時間の余裕30分＋タクシー約15分で、乗船開始（出港の約1時間前）までにターミナルに着けるかを見ています。列車の時刻は見ていないので、JR北海道の時刻表で確かめてください。徒歩で乗る方の手続きの締切は公式に明記がないため、早めに着くようにしてください。</p>
           <p><b>小樽から</b>：新日本海フェリーは出港の60分前までにターミナルへ（ゴールデンウィーク・夏休み・年末年始は90分前）。連絡バスで行く場合はこの限りではありません。目安はタクシー約10分で計算しています。運航日が変則になることがあるので、配船表で確かめてください（2027年2月分はまだ公開されていません）。</p>
           <p>時刻表は定期検査・代船・ダイヤ改正で変わることがあります。八戸からの東北新幹線の乗り継ぎは準備中です。</p>
+          <p><b>AIに聞く</b>：この画面の運行状況・選んだ便・上の時刻表を質問文にして、ChatGPT・Claudeの入力欄に入れます（送信はしません）。ほかのAIには、コピーして貼り付けてください。AIの答えは必ず公式の情報で確かめてください。</p>
           <p>出典：<a href="https://www.silverferry.jp/route_guide/" target="_blank" rel="noopener">シルバーフェリー「航路・時刻」</a>（時刻表・ターミナルへのアクセス・シャトルバス）、<a href="https://www.silverferry.jp/faq/index2.html" target="_blank" rel="noopener">よくあるご質問</a>（乗船開始）、<a href="https://www.hokkaido-airports.com/ja/new-chitose/access/jr/" target="_blank" rel="noopener">新千歳空港「JR」</a>（苫小牧まで約30分）、<a href="https://www.chuo-bus.co.jp/highway/index.cgi?ope=det&amp;n=20&amp;o=1&amp;t=150" target="_blank" rel="noopener">北海道中央バス「高速とまこまい号」</a>（2026年7月1日更新の夏ダイヤ）、<a href="https://www.snf.jp/guide/time_schedule/" target="_blank" rel="noopener">新日本海フェリー「時刻表・運航スケジュール」</a>・<a href="https://www.snf.jp/guide/embark/" target="_blank" rel="noopener">「のりば・アクセス」</a>・<a href="https://www.snf.jp/guide/boarding-about/" target="_blank" rel="noopener">「乗船・下船について」</a>。2026-10-26 時点。</p>
         </details>
       </section>
