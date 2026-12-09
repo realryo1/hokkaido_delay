@@ -744,6 +744,8 @@ span.dl-mark--unknown { display: grid; place-items: center; color: var(--mark-of
     linear-gradient(var(--line), var(--line)) left / 5px 100% no-repeat,
     color-mix(in srgb, var(--line) var(--tint-mix), var(--col-paper));
 }
+/* 狭い箱では長いバッジ（運航のお知らせあり（公式で確認）など）を折り返し、箱からはみ出さないように */
+.dl-tree__ship .dl-badge { white-space: normal; }
 .dl-tree__line { flex-basis: 100%; font-size: .78rem; }
 .dl-tree__line strong { font-weight: 700; }
 .dl-tree__box--arrive { display: inline-block; padding: 3px 10px; border-style: dashed; font-size: .75rem; }
