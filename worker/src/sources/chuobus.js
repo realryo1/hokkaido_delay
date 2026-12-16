@@ -1,16 +1,18 @@
 // 北海道中央バス：運休情報の RSS（全路線の一覧 topic=stop_list）。運休のある便・系統だけが item として載る
-//   <channel><title>北海道中央バス運休情報</title><link>…/support/stop/?ope=list</link>
+//   <channel><title>北海道中央バス運行情報</title><link>…/support/stop/?ope=list</link>
 //   <item><title>札幌→小樽/Sapporo→Otaru 高速おたる号（北大経由）  運休中 高速道路通行止めのため…</title>
 //         <guid>612_0_1_9999_1770011504</guid><pubDate>Mon, 02 Feb 2026 14:51:44 +0900</pubDate></item>
 // 題名は「方向/英語 路線名（便）  状態 理由の文章」。取り込むのは方向・系統名・時刻・状態の語だけで、理由の文章は捨てる。
 // guid の先頭は系統番号（rsn）と ket。空港連絡バスは題名に「空港連絡バス」、高速おたる号は「高速おたる号」、高速とまこまい号は「高速とまこまい号」が入る。
-// 存在しない topic を指定しても、題名が「運休情報」の空のフィードが 200 で返る。運休なしと見分けられないので、チャンネルの題名を確かめる。
+// 存在しない topic を指定しても、題名が「運行情報」（2026-12-11ごろまでは「運休情報」）の空のフィードが 200 で返る。
+// 運休なしと見分けられないので、チャンネルの題名に「北海道中央バス」が付いていることを確かめる。
 // 遅れの情報はない。
 import { get } from "../http.js";
 
 const FEED = "https://www.chuo-bus.co.jp/support/stop/?ope=feed&topic=stop_list";
 const LIST = "https://www.chuo-bus.co.jp/support/stop/";
-const CHANNEL_TITLE = "北海道中央バス運休情報";
+// 2026-12-11ごろ「運休情報」から「運行情報」に変わった。どちらも通す
+const CHANNEL_TITLES = ["北海道中央バス運行情報", "北海道中央バス運休情報"];
 
 // 状態の語 → 状態。運休中は系統ごと（終日など）、それ以外は一部の便・区間
 const STATES = { 運休中: "suspended", 一部区間運休中: "delay", 一部便運休中: "delay", 運休: "delay" };
@@ -41,7 +43,7 @@ export async function fetchChuobus() {
   const channel = /<channel>([\s\S]*)<\/channel>/.exec(xml)?.[1];
   if (!channel) throw new Error("中央バス: RSS の channel が見つからない");
   const title = tag(channel.split("<item>")[0], "title");
-  if (title !== CHANNEL_TITLE) throw new Error(`中央バス: RSS の題名が違う（${title.slice(0, 30)}）`);
+  if (!CHANNEL_TITLES.includes(title)) throw new Error(`中央バス: RSS の題名が違う（${title.slice(0, 30)}）`);
 
   const warnings = [];
   const groups = GROUPS.map((g) => ({ id: g.id, name: g.name, status: "normal", items: [] }));
