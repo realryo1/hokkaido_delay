@@ -12,10 +12,13 @@ const INTERVAL_MIN = 5;
 const HEALTH_STALE_MIN = INTERVAL_MIN * 3 + 2;
 const HEALTH_FAIL_COUNT = 3;
 
-// /status.json を読めるのは自サイトと手元の確認用（localhost）だけにする
+// /status.json を読めるのは自サイトと手元の確認用（localhost・tailscale の *.ts.net）だけにする
 // Origin（なければ Referer）で見る。ヘッダーは偽れるので、他サイトへの埋め込みや流用を防ぐための節度としての制限
 const SITE_ORIGIN = "https://realryo1.github.io";
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// tailscale（*.ts.net）で手元のサーバーを端末から開いたときも読めるようにする（国内の制限は飛ばさない。LOCAL_ORIGIN とは分ける）
+const TAILSCALE_ORIGIN = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net(:\d+)?$/;
+const okOrigin = (o) => o === SITE_ORIGIN || LOCAL_ORIGIN.test(o) || TAILSCALE_ORIGIN.test(o);
 
 // /status.json は日本国内のネットワーク（Cloudflare の判定した国が JP）にだけ返す
 // 国外と判定された人（自国の SIM でローミング中など）には、ページが位置情報の許可を求め、約10km単位に丸めた現在地を ?lat=&lon= で付けてくる
@@ -50,12 +53,12 @@ async function readStatus(env) {
 
 function allowedOrigin(request) {
   const origin = request.headers.get("Origin");
-  if (origin) return origin === SITE_ORIGIN || LOCAL_ORIGIN.test(origin) ? origin : null;
+  if (origin) return okOrigin(origin) ? origin : null;
   const referer = request.headers.get("Referer");
   if (!referer) return null;
   try {
     const o = new URL(referer).origin;
-    return o === SITE_ORIGIN || LOCAL_ORIGIN.test(o) ? o : null;
+    return okOrigin(o) ? o : null;
   } catch {
     return null;
   }

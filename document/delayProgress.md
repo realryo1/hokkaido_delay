@@ -139,7 +139,7 @@ SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ペー
 - **異常は`/health`をWorkerの外から定期的に見て知る**：Worker自体やCronが止まったときにも気づけるようにするため。見るのはGrok BotのRoutine（構成を増やさないため、専用の監視サービスは使わない）。秘密情報（Webhook URLなど）も持たなくて済む
   - 503にする条件：`updated_at`が17分以上古い（Cronが3回動いていない）／同じ事業者で3回続けて失敗／`source_warnings`がある／フェリーのLLMがキーなし・同じ本文で3回続けて失敗・`addNotes`の予期せぬ例外（`id: "llm"`）
   - 1回だけの失敗は一時的なことが多いので、200のまま`notes`に載せる
-- **`/status.json`は自サイトからしか読めないようにする**：Origin（なければReferer）が`https://realryo1.github.io`かlocalhostのときだけ返し、それ以外は403。他サイトへの埋め込みや流用で、事業者の情報が広がっていくのを防ぐため。ヘッダーは偽れるので完全には防げないが、節度としての制限。`/health`は外部の監視から見るので制限しない
+- **`/status.json`は自サイトからしか読めないようにする**：Origin（なければReferer）が`https://realryo1.github.io`かlocalhost・tailscaleの`*.ts.net`のときだけ返し、それ以外は403。他サイトへの埋め込みや流用で、事業者の情報が広がっていくのを防ぐため。ヘッダーは偽れるので完全には防げないが、節度としての制限。`/health`は外部の監視から見るので制限しない
 - **`/status.json`は日本国内からだけ読めるようにする**（2026-10-27）：Cloudflareが判定した国（`request.cf.country`）がJPのときだけ返す。国外と判定されたときはCORSヘッダー付きの403（`{"error":"region"}`）にし、ページが位置情報の許可を求めて、約10km単位（小数1桁）に丸めた現在地を`?lat=&lon=`で付けて取り直す。国内かどうかは、朝鮮半島・台湾・中国・ロシアにかからない大まかな矩形（`index.js`の`JAPAN`）で見る。自国のSIMでローミングしている来訪者を弾かないため。VPNや座標は偽れるので、これも節度としての制限。`/health`は国外の監視からも見るので制限しない。位置情報がすでに許可されていれば、ボタンを押さなくても確かめる
 - **IPごとのレート制限はゆるめ**（2026-10-27、10秒に60回で10秒ブロック）：携帯回線や会場のWi-FiはCGNATで大勢が同じIPを使うので、厳しくすると当日まとめて弾かれる。連打や機械的な取得だけを弾く。Workerの中で弾いてもWorkersのリクエスト数（無料枠1日10万回）は減らないので、独自ドメイン（`delay.realryo1.com`）に載せ、Workerの手前のWAFのRate Limitingルールでかける。無料プランではHostnameを条件にできないのでURI Path（`/`・`/status.json`・`/health`）で絞っている。realryo1.comにほかのサイトを載せるときは、このルールが全ホストに効くことに注意。workers.devはWAFを通らないので止めた（`workers_dev = false`）。国内限定はWAFの応答にCORSヘッダーを付けられず、ページが位置情報での確認に進めないのでWorkerに残す
 - **KVの値はisolateのメモリに60秒持つ**（2026-10-27）：workers.devではCache APIが効かないため（公式の説明では、効くのは独自ドメインのとき）。前はエッジのキャッシュ（`caches.default`）を使っていたが、実際には毎回KVを読んでいたとみられる。`/health`も同じものを読む
@@ -305,6 +305,7 @@ SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ペー
 - [x] 2カラムの右の列のスクロールを、上下で切らずに画面の端まで出すようにした（2026-12-06、`website/delay.css`・`website/index.html`）。上の隙間は`--pad-t`にまとめ、カレンダーの枠からは`padT`で受け取る
 - [x] スマホ単独表示の下部切り替えバー（`.dl-tabbar`）がiPhone等で上がりすぎていた件：下余白を`--glass-gap + --safe-b`（iPhoneで44px）から`--nav-b: max(var(--glass-gap), calc(var(--safe-b) - 10px))`（iPhoneで24px）に変更し、`--tabbar-h`・`--embed-nav-h`の初期値もカレンダー側と同じ式にそろえた（2026-12-06、`website/delay.css`）
 - [x] カレンダーの枠の中で、親の下のバーが重なる2カラム（641〜1023px）のとき、左のパネル・持ち手は親から受け取る`--embed-nav-h`の分だけ上で止め、右の列はバーの裏まで流すようにした（2026-12-16、`website/delay.css`。親はiframeを画面の下端まで広げる）。2カラムの`--embed-nav-h`の初期値は0。実機の確認待ち
+- [x] 親（カレンダー）からの`postMessage`を、tailscaleの`*.ts.net`（端末から手元のサーバーを開くとき）からも受け取るようにした（2026-12-16、`website/index.html`）。Workerの`/status.json`も`https://*.ts.net`のOriginに返すようにした（`worker/src/index.js`の`TAILSCALE_ORIGIN`。国内の制限は飛ばさない）。`wrangler deploy`で反映
 - [ ] 気象・防災の枠（津波注意報・警報など。気象庁の情報を使う）
 - [ ] 市電（メンテナンス明け）
 

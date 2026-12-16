@@ -45,7 +45,8 @@
         // 親（カレンダー）の下のバーの高さとテーマを受け取る（iframe 内は env(safe-area-inset-bottom) が 0 になり、Safari では親の color-scheme も伝わらないため）
         // 送信元のオリジンも確かめる。新ドメインは deploy-pages.yml が APP_ORIGIN の値で書き換える（手元では localhost・127.0.0.1 の親だけ通る）
         const PARENTS = ["https://realryo1.github.io", "__APP_ORIGIN__"];
-        const localParent = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+        // 手元の親（localhost・127.0.0.1と、tailscaleで端末から開いたときの *.ts.net）
+        const localParent = /^https?:\/\/(localhost|127\.0\.0\.1|[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net)(:\d+)?$/;
         addEventListener("message", (ev) => {
           if (ev.source !== parent || !(PARENTS.includes(ev.origin) || localParent.test(ev.origin))) return;
           if (ev.data?.sm27 !== "embed") return;
