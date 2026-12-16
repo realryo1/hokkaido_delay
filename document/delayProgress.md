@@ -304,6 +304,7 @@ SNOWMIKU2027非公式カレンダー（`realryo1/sm27calendar`）の試験ペー
 - [x] 背景のぼかしが消えていたのを直し、カレンダーの枠の中ではサイドバーの裏の背景とつながるようにした（2026-12-06、`website/delay.css`・`website/index.html`）。地の色を`html`に移して`body`を透明にし、親から受け取るiframeのずれ（`frame`）だけぼかしの層を外へ広げる
 - [x] 2カラムの右の列のスクロールを、上下で切らずに画面の端まで出すようにした（2026-12-06、`website/delay.css`・`website/index.html`）。上の隙間は`--pad-t`にまとめ、カレンダーの枠からは`padT`で受け取る
 - [x] スマホ単独表示の下部切り替えバー（`.dl-tabbar`）がiPhone等で上がりすぎていた件：下余白を`--glass-gap + --safe-b`（iPhoneで44px）から`--nav-b: max(var(--glass-gap), calc(var(--safe-b) - 10px))`（iPhoneで24px）に変更し、`--tabbar-h`・`--embed-nav-h`の初期値もカレンダー側と同じ式にそろえた（2026-12-06、`website/delay.css`）
+- [x] カレンダーの枠の中で、親の下のバーが重なる2カラム（641〜1023px）のとき、左のパネル・持ち手は親から受け取る`--embed-nav-h`の分だけ上で止め、右の列はバーの裏まで流すようにした（2026-12-16、`website/delay.css`。親はiframeを画面の下端まで広げる）。2カラムの`--embed-nav-h`の初期値は0。実機の確認待ち
 - [ ] 気象・防災の枠（津波注意報・警報など。気象庁の情報を使う）
 - [ ] 市電（メンテナンス明け）
 

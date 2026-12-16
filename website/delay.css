@@ -338,6 +338,8 @@ button { font: inherit; color: inherit; }
 @media (min-width: 641px) {
   /* 上の隙間。ステータスバーがあるときはそのすぐ下に付ける。カレンダーの枠の中では、親が画面の上端から iframe を出し、この値を送ってくる（index.html の --embed-pad-t） */
   :root { --pad-t: var(--embed-pad-t, max(var(--gap), env(safe-area-inset-top, 0px))); }
+  /* 親の下のバーの重なり。親から届くまでは0（スマホの式のままだと、縦のバーのときに左のパネルが一瞬短くなる） */
+  :root { --embed-nav-h: 0px; }
   .dl {
     display: grid;
     /* 持ち手の列の幅は --gap。持ち手の中心は、広がってもパネルの幅の割合（--board-w）の位置 + --gap の半分のまま */
@@ -432,6 +434,14 @@ button { font: inherit; color: inherit; }
   }
   .dl-side { padding: var(--pad-t) var(--gap) 0 0; }
   .site-footer.dl-foot { max-width: none; margin: 0; padding-right: calc(var(--gap) + 16px); }
+  /* カレンダーの中で、親の下のバーが重なっているとき（親が送る --embed-nav-h。縦のバーのときは0）：
+     左のパネルと持ち手はバーの帯の上端で止め、右の列はバーの裏まで流して、最後までスクロールすると帯の上端で止まる */
+  .is-embed .dl-board,
+  .is-embed .dl-split {
+    height: calc(100dvh - var(--pad-t) - max(var(--gap), var(--embed-nav-h)));
+    margin-bottom: max(var(--gap), var(--embed-nav-h));
+  }
+  .is-embed .dl-right { padding-bottom: var(--embed-nav-h); }
 }
 
 /* ---------- 全体の注意 ---------- */
