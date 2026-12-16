@@ -120,13 +120,14 @@ export async function fetchSnf() {
   if (i < 0) throw new Error("新日本海フェリー: ヘッダーのお知らせ欄が見つからない");
   const box = html.slice(i, html.indexOf("<!--//switchbox-->", i));
   const notices = [];
-  const re = /<span class="topnews-category[^"]*">運航状況<\/span>\s*<a href="([^"]+)"\s*>\s*(\d{4})\.(\d{1,2})\.(\d{1,2})/g;
+  // 分類の札（「運航状況」）の文言が変わっても拾えるよう、札では絞らず、欄の中の日付付きのリンクをすべてお知らせとする
+  const re = /<a href="([^"]+)"\s*>\s*(\d{4})\.(\d{1,2})\.(\d{1,2})/g;
   for (const [, url, y, mo, d] of box.matchAll(re)) {
     if (notices.some((n) => n.url === url)) continue;
     notices.push({ date: `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`, url });
   }
-  // 「運航状況」の印があるのにお知らせが読めないときは、構造が変わった疑い
-  const warnings = notices.length || !/>運航状況</.test(box) ? [] : ["新日本海フェリー: 運航状況のお知らせが読めない"];
+  // 欄にリンクがあるのにお知らせが読めないときは、構造が変わった疑い（このとき状態は平常に見えてしまう）
+  const warnings = notices.length || !/<a\s/.test(box) ? [] : ["新日本海フェリー: ヘッダーのお知らせが読めない"];
 
   // お知らせの本文（自社サイトのものだけ）。取れなくてもトップの状態は出す（sailings: null は「便ごとの状況は読めていない」）
   for (const k of noticeTexts.keys()) if (k.startsWith("snf ")) noticeTexts.delete(k);

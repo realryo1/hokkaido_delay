@@ -34,10 +34,11 @@ const ROADS = [
   {
     id: "doo",
     name: "道央道（苫小牧〜新千歳空港〜札幌）",
-    road: "道央道",
+    // 「道央道」。「道央自動車道」と書かれても拾う（「道央圏連絡道路」は別の道路なので拾わない）
+    road: /^道央(?:自動車)?道$/,
     near: ["苫小牧", "千歳", "恵庭", "島松", "北広島", "輪厚", "札幌南", "大谷地", "札幌JCT"],
   },
-  { id: "sasson", name: "札樽道（札幌〜小樽）", road: "札樽道", near: null },
+  { id: "sasson", name: "札樽道（札幌〜小樽）", road: /^札樽(?:自動車)?道$/, near: null },
 ];
 
 export async function fetchExpressway({ cache = null } = {}) {
@@ -49,6 +50,7 @@ export async function fetchExpressway({ cache = null } = {}) {
 
   const warnings = [];
   const unknownKinds = new Set();
+  const unknownRoads = new Set();
   const roads = ROADS.map((r) => ({ id: r.id, name: r.name, status: "normal", items: [] }));
 
   for (const bucket of [area.trafficInfo, area.otherTrafficInfo]) {
@@ -56,8 +58,13 @@ export async function fetchExpressway({ cache = null } = {}) {
       if (!Array.isArray(list)) continue;
       if (!KINDS[kind]) unknownKinds.add(kind);
       for (const entry of list) {
-        const i = ROADS.findIndex((r) => r.road === entry.roadName);
-        if (i < 0) continue;
+        const name = String(entry.roadName || "").trim();
+        const i = ROADS.findIndex((r) => r.road.test(name));
+        if (i < 0) {
+          // 道路名の書き方が変わって拾えなくなると、通行止めでも平常に見えてしまうので知らせる
+          if (/道央(?!圏)|札樽/.test(name)) unknownRoads.add(name);
+          continue;
+        }
         for (const info of entry.info || []) {
           const section = String(info.title || "");
           if (ROADS[i].near && !ROADS[i].near.some((w) => section.includes(w))) continue;
@@ -82,6 +89,7 @@ export async function fetchExpressway({ cache = null } = {}) {
   }
   // 知らない種類が増えたら、表示名を足すために知らせる（キーのまま表示はされる）
   if (unknownKinds.size) warnings.push(`高速道路: 未知の規制の種類 ${[...unknownKinds].join(", ")}`);
+  if (unknownRoads.size) warnings.push(`高速道路: 拾えない道路名 ${[...unknownRoads].join(", ")}`);
 
   return { source_time: lastModified, url: "https://ihighway.jp/", roads, warnings, ...(res.cache ? { http_cache: res.cache } : {}) };
 }

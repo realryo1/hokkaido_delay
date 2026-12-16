@@ -29,6 +29,8 @@ function judge(text) {
   if (/^本日は(?:通常|平常|スケジュール)(?:とおり|通り)?、?運航/.test(text)) return { status: "normal", label: "通常運航" };
   if (/欠航/.test(text)) return { status: "suspended", label: "欠航あり" };
   if (/遅/.test(text)) return { status: "delay", label: "遅れあり" };
+  // 書き出しの言い回しが変わっても、欠航・遅れの語がなく「通常」「平常」が入っていれば平常
+  if (/通常|平常/.test(text)) return { status: "normal", label: "通常運航" };
   return { status: "delay", label: "運航のお知らせあり" };
 }
 
@@ -83,7 +85,8 @@ export async function fetchSunflower() {
 
 // トップの HTML から状態と便を読む（手元の試験で保存した HTML にも使う）
 export function parseTop(html) {
-  const i = html.indexOf('class="top-hdg-02">運航状況');
+  // 見出しは「運航状況」。文言が変わっても止まらないよう「運航」が入っていればよい
+  const i = html.search(/class="top-hdg-02[^"]*">[^<]*運航/);
   if (i < 0) throw new Error("さんふらわあ: 運航状況の欄が見つからない");
   const content = /<div class="content">([\s\S]*?)<\/div>/.exec(html.slice(i))?.[1] || "";
   const lines = content
