@@ -411,7 +411,7 @@ button { font: inherit; color: inherit; }
   .dl-split::before {
     content: "";
     width: 6px;
-    height: 48px;
+    height: 77px;
     border-radius: 999px;
     background: var(--col-secondary-light);
     /* 色の変化はいつも、つまみが伸びる動きは「動きを減らす」設定でないときだけ */
@@ -420,13 +420,13 @@ button { font: inherit; color: inherit; }
       transition: background-color .15s, width .15s, height .15s;
     }
   }
-  /* 触れられる範囲は、見た目の列の倍の幅（左右に --gap の半分ずつ、隣の列の端にかぶせる） */
+  /* 触れられる範囲は、横だけ見た目の列の3倍の幅（左右に --gap ずつ、上下は列の高さのまま。隣の列の端にかぶせる） */
   .dl-split { z-index: 2; }
-  .dl-split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) / -2); }
+  .dl-split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
   .dl-split:focus-visible::before,
-  .dl-split.is-dragging::before { width: 10px; height: 72px; background: var(--col-primary); }
+  .dl-split.is-dragging::before { width: 10px; background: var(--col-primary); }
   @media (hover: hover) {
-    .dl-split:hover::before { width: 10px; height: 72px; background: var(--col-primary); }
+    .dl-split:hover::before { width: 10px; background: var(--col-primary); }
   }
   /* 右の列：画面の高さの枠で、中だけスクロールする（スクロールバーは出さない）。
      枠の外は切れるので、カードの左の影が消えないよう、枠を持ち手と左のパネルの下まで16px広げ、同じだけ内側を空ける
