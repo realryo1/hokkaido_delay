@@ -70,6 +70,12 @@ function initSplit() {
     const r = rect ?? $main.getBoundingClientRect();
     return ((x - r.left - gap() / 2) / r.width) * 100;
   };
+  // マウスが乗ったら .is-hover（CSS の :hover は使わない。Androidの一部はさっと叩くと :hover が残って広がったままになり、
+  // (hover: hover) で絞るとタッチ画面のあるPCではマウスでも広がらなかった）
+  $split.addEventListener("pointerenter", (ev) => {
+    if (ev.pointerType === "mouse") $split.classList.add("is-hover");
+  });
+  $split.addEventListener("pointerleave", () => $split.classList.remove("is-hover"));
   // 幅の変更は1フレームに1回だけにまとめる
   let moveX = 0;
   let moveRaf = 0;

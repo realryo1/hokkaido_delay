@@ -352,12 +352,9 @@ button { font: inherit; color: inherit; }
       transition: --split-extra .2s cubic-bezier(.22, 1, .36, 1);
     }
   }
-  /* マウスが乗ったとき（:hover）はマウスのある端末だけ（Androidの一部は、さっと叩くと指を離しても :hover が残り、広がったままになる。
+  /* マウスが乗ったときは :hover ではなく .is-hover（js/layout.js がマウスのときだけ付ける。Androidの一部は、さっと叩くと指を離しても :hover が残り、広がったままになる。
      タッチでは指が触れた瞬間に .is-dragging が付くので、広がる動きはそのまま） */
-  .dl:has(> .dl-split:is(:focus-visible, .is-dragging)) { --split-extra: 12px; }
-  @media (hover: hover) {
-    .dl:has(> .dl-split:hover) { --split-extra: 12px; }
-  }
+  .dl:has(> .dl-split:is(:focus-visible, .is-dragging, .is-hover)) { --split-extra: 12px; }
   .dl-tabbar { display: none; }
   /* 左右の列：1本指の動きは js/touchpan.js が受けて、列ごとに独立してスクロールさせる */
   .dl-board,
@@ -424,10 +421,8 @@ button { font: inherit; color: inherit; }
   .dl-split { z-index: 2; }
   .dl-split::after { content: ""; position: absolute; inset: 0 calc(var(--gap) * -1); }
   .dl-split:focus-visible::before,
-  .dl-split.is-dragging::before { width: 10px; background: var(--col-primary); }
-  @media (hover: hover) {
-    .dl-split:hover::before { width: 10px; background: var(--col-primary); }
-  }
+  .dl-split.is-dragging::before,
+  .dl-split.is-hover::before { width: 10px; background: var(--col-primary); }
   /* 右の列：画面の高さの枠で、中だけスクロールする（スクロールバーは出さない）。
      枠の外は切れるので、カードの左の影が消えないよう、枠を持ち手と左のパネルの下まで16px広げ、同じだけ内側を空ける
      （持ち手と左のパネルは position: sticky で上に重なるので、押したときはそちらが受ける） */
